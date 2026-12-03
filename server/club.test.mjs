@@ -269,3 +269,37 @@ describe('public stats page', () => {
     expect((await api({ method: 'GET', path: '/public/new-club' })).status).toBe(404)
   })
 })
+
+describe('public page visits', () => {
+  it('counts views and different browsers per day, for the club only', async () => {
+    const { call, token, as } = setup()
+    const { slug } = (await call('GET', '/club/link', token)).body
+    const day = '1970-01-01'
+    const visit = (visitor, d = day) => call('POST', `/public/${slug}/visit`, undefined, { visitor, day: d })
+    expect((await visit('browser-aaaa')).status).toBe(200)
+    await visit('browser-aaaa')
+    await visit('browser-bbbb')
+    await visit('browser-cccc', '1970-01-02')
+    expect((await call('GET', '/club/visits', token)).body).toEqual({
+      days: [
+        { day: '1970-01-02', views: 1, visitors: 1 },
+        { day, views: 3, visitors: 2 },
+      ],
+      week: 3,
+      month: 3,
+      visitors: 3,
+    })
+    expect((await call('GET', '/club/visits', as('olga'))).body).toEqual({ days: [], week: 0, month: 0, visitors: 0 })
+    expect((await call('GET', '/club/visits')).status).toBe(401)
+  })
+
+  it('refuses odd visits', async () => {
+    const { call, token } = setup()
+    const { slug } = (await call('GET', '/club/link', token)).body
+    const visit = (body, s = slug) => call('POST', `/public/${s}/visit`, undefined, body)
+    expect((await visit({ visitor: 'x', day: '1970-01-01' })).status).toBe(400)
+    expect((await visit({ visitor: 'browser-aaaa', day: '2030-01-01' })).status).toBe(400)
+    expect((await visit({ visitor: 'browser-aaaa', day: '1970-01-01' }, 'nobody')).status).toBe(404)
+    expect((await call('GET', '/club/visits', token)).body.visitors).toBe(0)
+  })
+})

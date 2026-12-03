@@ -321,8 +321,10 @@ function WinRing({ rate }: { rate: number | null }) {
         )}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-3xl font-black tabular-nums sm:text-4xl">{rate === null ? '–' : `${Math.round(rate * 100)}%`}</span>
-        <span className="text-xs font-bold tracking-wide text-teal-100 uppercase">Win rate</span>
+        <span className={`font-black tracking-tight tabular-nums ${rate !== null && rate >= 0.995 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'}`}>
+          {rate === null ? '–' : `${Math.round(rate * 100)}%`}
+        </span>
+        <span className="text-[0.65rem] font-bold tracking-wide text-teal-100 uppercase sm:text-xs">Win rate</span>
       </div>
     </div>
   )

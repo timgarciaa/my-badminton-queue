@@ -408,6 +408,15 @@ export const saveLink = (slug: string) => api<{ slug: string }>('POST', '/club/l
 /** The public stats page's address for a link name. */
 export const publicLink = (slug: string) => `${location.origin}${import.meta.env.BASE_URL}${slug}`
 
+/** Public stats page visits: views and different phones or computers per day (newest first), and over 7, 30 and all days. */
+export interface Visits {
+  days: { day: string; views: number; visitors: number }[]
+  week: number
+  month: number
+  visitors: number
+}
+export const fetchVisits = () => api<Visits>('GET', '/club/visits')
+
 export const fetchMembers = () => api<{ members: Member[] }>('GET', '/club/members').then((r) => r.members)
 
 /** Approve someone asking to join, or decline them (or remove an organizer). */

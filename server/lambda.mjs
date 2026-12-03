@@ -70,6 +70,7 @@ const db = {
 //   { pk: user#<username>, sk: user, clubId }      which club someone organizes
 //   { pk: code#<code>, sk: code, clubId }          join codes
 //   { pk: slug#<slug>, sk: slug, clubId }          public stats page link names
+//   { pk: club#<id>, sk: visit#<day>, views, visitors: string set }  public page visits
 const Clubs = process.env.CLUB_TABLE
 // Strongly consistent: a device reading right after its own save sees that save.
 const get = async (pk, sk) => (await doc.send(new GetCommand({ TableName: Clubs, Key: { pk, sk }, ConsistentRead: true }))).Item
@@ -219,6 +220,18 @@ export const clubDb = {
     return count
   },
   clubBySlug: async (slug) => (await get(`slug#${slug}`, 'slug'))?.clubId ?? null,
+  addVisit: (id, day, visitor) =>
+    doc.send(
+      new UpdateCommand({
+        TableName: Clubs,
+        Key: { pk: `club#${id}`, sk: `visit#${day}` },
+        UpdateExpression: 'ADD #views :one, #visitors :who',
+        ExpressionAttributeNames: { '#views': 'views', '#visitors': 'visitors' },
+        ExpressionAttributeValues: { ':one': 1, ':who': new Set([visitor]) },
+      }),
+    ),
+  visits: async (id) =>
+    (await query(`club#${id}`, 'visit#')).map((i) => ({ day: i.sk.slice(6), views: i.views ?? 0, visitors: [...(i.visitors ?? [])] })),
   setSlug: async (id, slug, from) => {
     try {
       await transact([

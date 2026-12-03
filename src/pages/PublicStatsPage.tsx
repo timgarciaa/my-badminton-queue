@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { PlayerStats } from '../components/PlayerStats'
 import { SessionSelect } from '../components/SessionSelect'
 import { EmptyState } from '../components/ui'
-import { fetchPublicStats, findPlayer, type PublicStats } from '../lib/publicStats'
+import { countVisit, fetchPublicStats, findPlayer, type PublicStats } from '../lib/publicStats'
 import { Roster } from '../lib/roster'
 import { rangeLabel, useScope } from '../lib/scope'
 import { newSession } from '../store/useStore'
@@ -21,7 +21,10 @@ export function PublicStatsPage({ slug, player }: { slug: string; player?: strin
   useEffect(() => {
     let live = true
     fetchPublicStats(slug).then(
-      (data) => live && setLoad(data ? { state: 'ready', data } : { state: 'missing' }),
+      (data) => {
+        if (data) countVisit(slug)
+        if (live) setLoad(data ? { state: 'ready', data } : { state: 'missing' })
+      },
       () => live && setLoad({ state: 'failed' }),
     )
     return () => {

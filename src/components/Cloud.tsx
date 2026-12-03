@@ -7,6 +7,7 @@ import {
   fetchClub,
   fetchLink,
   fetchMembers,
+  fetchVisits,
   fromDocs,
   keepThisDevice,
   type Member,
@@ -16,6 +17,7 @@ import {
   takeClubData,
   useCloud,
   useSyncStatus,
+  type Visits,
 } from '../lib/cloud'
 import { exportBackup } from '../lib/backup'
 import { useStore } from '../store/useStore'
@@ -54,6 +56,55 @@ export function CloudStatus({ onOpen }: { onOpen: () => void }) {
       <span className="max-w-40 truncate">{club.name}</span>
       <span className="font-normal opacity-80">· {LABELS[status]}</span>
     </button>
+  )
+}
+
+/** How many people opened the public stats page: today, this week, this month and ever, with the last 14 days as bars. */
+function PageVisits() {
+  const [visits, setVisits] = useState<Visits | null>(null)
+  useEffect(() => {
+    fetchVisits().then(setVisits, () => {})
+  }, [])
+  if (!visits) return null
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toLocaleDateString('en-CA')
+  const byDay = new Map(visits.days.map((d) => [d.day, d]))
+  const last = Array.from({ length: 14 }, (_, i) => {
+    const d = day(13 - i)
+    return { day: d, views: byDay.get(d)?.views ?? 0, visitors: byDay.get(d)?.visitors ?? 0 }
+  })
+  const top = Math.max(1, ...last.map((d) => d.visitors))
+  const label = (d: string) => new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  const tiles: [string, number][] = [
+    ['Today', byDay.get(day(0))?.visitors ?? 0],
+    ['7 days', visits.week],
+    ['30 days', visits.month],
+    ['All time', visits.visitors],
+  ]
+  return (
+    <div className="mt-3 border-t border-slate-200 pt-2">
+      <div className="text-xs font-bold tracking-wide text-slate-500 uppercase">Visitors</div>
+      <div className="mt-1 grid grid-cols-4 gap-2">
+        {tiles.map(([name, n]) => (
+          <div key={name}>
+            <div className="text-xl font-black text-slate-800 tabular-nums">{n}</div>
+            <div className="text-xs text-slate-500">{name}</div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex h-10 items-end gap-1" aria-label="Visitors each day, last 14 days">
+        {last.map((d) => (
+          <div
+            key={d.day}
+            className={`flex-1 rounded-sm ${d.visitors ? 'bg-teal-500' : 'bg-slate-200'}`}
+            style={{ height: `${Math.max(8, (d.visitors / top) * 100)}%` }}
+            title={`${label(d.day)}: ${plural(d.visitors, 'person', 'people')}, ${plural(d.views, 'view')}`}
+          />
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-slate-500">
+        People are counted by phone or computer; your own signed-in devices aren&apos;t counted. Last 14 days shown.
+      </p>
+    </div>
   )
 }
 
@@ -241,6 +292,7 @@ function PublicStatsLink() {
           <p className="text-xs text-slate-500">3 to 30 letters, numbers or dashes. The old link stops working.</p>
         </form>
       )}
+      <PageVisits />
       <p className="mt-1.5 text-xs text-slate-500">
         Anyone with the link can see players&apos; names, records and games, without signing in. Skill levels, costs
         and payments aren&apos;t shown.

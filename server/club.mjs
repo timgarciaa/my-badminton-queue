@@ -21,6 +21,9 @@
 //   GET  /club/link       → { slug }: the club's public stats page link name
 //   POST /club/link       { slug } → { slug }, or 409 if another club has it
 //   GET  /public/<slug>   → the club's player stats, for its public page (no sign-in)
+//   POST /public/<slug>/visit { visitor, day } counts a view of the public page
+//   GET  /club/visits     → { days: [{ day, views, visitors }], week, month, visitors }: public page
+//                           visits; week, month and visitors count different browsers over 7, 30 and all days
 //
 // Requests other than /signup and /public carry the organizer's sign-in token
 // (Authorization: Bearer ...).
@@ -53,6 +56,12 @@ const slugError = (slug) =>
       ? 'That name is taken.'
       : null
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** A browser's random id on the public page (not tied to anyone). */
+const VISITOR = /^[a-z0-9-]{8,40}$/
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** Days of visits the app is shown. */
+export const VISIT_DAYS = 60
 
 const json = (status, body) => ({ status, body })
 const clean = (s, max) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
@@ -150,6 +159,19 @@ export function createClubApi(db, accounts, verify, now = () => Date.now()) {
     return json(200, { club: { name: club.name }, players, session: session(parse(docs.session)) ?? null, history, seasons })
   }
 
+  /** Counts a view of a club's public page: per day, views and the browsers that viewed it. */
+  async function visit(slug, body) {
+    const visitor = String(body?.visitor ?? '')
+    const day = String(body?.day ?? '')
+    // The visitor's own date; a day either side of the server's allows for time zones.
+    const near = [-1, 0, 1].map((d) => new Date(now() + d * 86_400_000).toISOString().slice(0, 10))
+    if (!VISITOR.test(visitor) || !DAY.test(day) || !near.includes(day)) return json(400, { error: 'bad visit' })
+    const id = SLUG.test(slug) ? await db.clubBySlug(slug) : null
+    if (!id) return json(404, { error: 'not found' })
+    await db.addVisit(id, day, visitor)
+    return json(200, { ok: true })
+  }
+
   async function signup(body) {
     const username = clean(body?.username, 40).toLowerCase()
     const password = String(body?.password ?? '')
@@ -196,6 +218,8 @@ export function createClubApi(db, accounts, verify, now = () => Date.now()) {
 
   return async function handle({ method, path, token, body }) {
     if (method === 'POST' && path === '/signup') return signup(body)
+    const visiting = path.match(/^\/public\/([^/]+)\/visit$/)
+    if (method === 'POST' && visiting) return visit(visiting[1], body)
     if (method === 'GET' && path.startsWith('/public/')) return publicStats(path.slice(8))
 
     const me = await organizer(token)
@@ -239,6 +263,18 @@ export function createClubApi(db, accounts, verify, now = () => Date.now()) {
       return json(200, { slug })
     }
 
+    if (method === 'GET' && path === '/club/visits') {
+      const all = await db.visits(id)
+      const days = all
+        .sort((a, b) => (a.day < b.day ? 1 : -1))
+        .slice(0, VISIT_DAYS)
+        .map((d) => ({ day: d.day, views: d.views, visitors: d.visitors.length }))
+      // Different browsers over the last days (by the server's date, give or take time zones), and ever.
+      const since = (n) => new Date(now() - (n - 1) * 86_400_000).toISOString().slice(0, 10)
+      const browsers = (from) => new Set(all.filter((d) => d.day >= from).flatMap((d) => d.visitors)).size
+      return json(200, { days, week: browsers(since(7)), month: browsers(since(30)), visitors: browsers('') })
+    }
+
     if (method === 'GET' && path === '/club/members') {
       return json(200, { members: (await db.members(id)).sort((a, b) => a.requestedAt - b.requestedAt) })
     }
@@ -272,6 +308,8 @@ export function memoryClubDb(clubs = {}) {
   const users = new Map()
   const codes = new Map()
   const slugs = new Map()
+  /** club id → day → { views, visitors: Set } */
+  const visits = new Map()
   for (const [id, c] of Object.entries(clubs)) {
     meta.set(id, { name: c.name, rev: 0, code: c.code, approved: c.approved, slug: c.slug })
     if (c.slug) slugs.set(c.slug, id)
@@ -327,6 +365,15 @@ export function memoryClubDb(clubs = {}) {
       meta.get(id).approved = true
     },
     clubBySlug: async (slug) => slugs.get(slug) ?? null,
+    addVisit: async (id, day, visitor) => {
+      if (!visits.has(id)) visits.set(id, new Map())
+      const days = visits.get(id)
+      const d = days.get(day) ?? { views: 0, visitors: new Set() }
+      d.views++
+      d.visitors.add(visitor)
+      days.set(day, d)
+    },
+    visits: async (id) => [...(visits.get(id)?.entries() ?? [])].map(([day, d]) => ({ day, views: d.views, visitors: [...d.visitors] })),
     /** Gives a club a public link name, freeing its old one (from); false if another club has it. */
     setSlug: async (id, slug, from) => {
       if (slugs.has(slug) && slugs.get(slug) !== id) return false
