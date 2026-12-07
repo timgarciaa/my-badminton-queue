@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
-import { useStore } from '../store/useStore'
-import { dueGame } from './schedule'
+import { useEffect } from "react";
+import { useStore } from "../store/useStore";
+import { dueGame } from "./schedule";
 
 /**
  * Starts the session when a booked game's time comes (also when the app opens
@@ -9,21 +9,21 @@ import { dueGame } from './schedule'
  */
 export function useScheduleClock() {
   useEffect(() => {
-    const tick = () => checkSchedule(Date.now())
-    tick()
-    const every = window.setInterval(tick, 5000)
-    document.addEventListener('visibilitychange', tick)
+    const tick = () => checkSchedule(Date.now());
+    tick();
+    const every = window.setInterval(tick, 5000);
+    document.addEventListener("visibilitychange", tick);
     return () => {
-      clearInterval(every)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [])
+      clearInterval(every);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
 }
 
 /** One check: start the game that's due (unless a session clock is already running), drop ended ones. */
 export function checkSchedule(now: number) {
-  const { schedule, session, startScheduled, dropEnded } = useStore.getState()
-  const due = dueGame(schedule, now)
-  if (due && !session.timer) startScheduled(due.id)
-  dropEnded(now)
+  const { schedule, session, startScheduled, dropEnded } = useStore.getState();
+  const due = dueGame(schedule, now);
+  if (due && !session.timer) startScheduled(due.id);
+  dropEnded(now);
 }

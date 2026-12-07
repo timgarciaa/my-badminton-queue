@@ -1,9 +1,13 @@
-import { seasonScope, type Scope } from '../lib/scope'
-import { longDate } from '../lib/stats'
-import type { Season, Session } from '../types'
+import { seasonScope, type Scope } from "../lib/scope";
+import { longDate } from "../lib/stats";
+import type { Season, Session } from "../types";
 
-const played = (list: Session[]) => list.filter((s) => s.games.length).length
-const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const played = (list: Session[]) => list.filter((s) => s.games.length).length;
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 
 /** Pick the sessions the stats cover (see useScope). */
 export function SessionSelect({
@@ -15,22 +19,22 @@ export function SessionSelect({
   recent,
   seasons,
   pickDates = true,
-  current = 'Today (current)',
-  className = '',
+  current = "Today (current)",
+  className = "",
 }: {
-  scope: Scope
-  onChange: (scope: Scope) => void
-  session: Session
-  history: Session[]
-  all: Session[]
-  recent: Session[]
+  scope: Scope;
+  onChange: (scope: Scope) => void;
+  session: Session;
+  history: Session[];
+  all: Session[];
+  recent: Session[];
   /** Saved seasons (by name; their dates show under the picker), and a "Pick dates" option; left out where dates can't be picked. */
-  seasons?: Season[]
+  seasons?: Season[];
   /** Offer "Pick dates…" with the seasons; off where dates can't be picked (the public page). */
-  pickDates?: boolean
+  pickDates?: boolean;
   /** The open session's name; leave it out when null. */
-  current?: string | null
-  className?: string
+  current?: string | null;
+  className?: string;
 }) {
   return (
     <select
@@ -46,11 +50,13 @@ export function SessionSelect({
           {pickDates && <option value="range">Pick dates…</option>}
           {seasons.length > 0 && (
             <optgroup label="Seasons">
-              {[...seasons].sort((a, b) => b.from.localeCompare(a.from)).map((x) => (
-                <option key={x.id} value={seasonScope(x.id)}>
-                  {x.name}
-                </option>
-              ))}
+              {[...seasons]
+                .sort((a, b) => b.from.localeCompare(a.from))
+                .map((x) => (
+                  <option key={x.id} value={seasonScope(x.id)}>
+                    {x.name}
+                  </option>
+                ))}
             </optgroup>
           )}
         </>
@@ -63,10 +69,11 @@ export function SessionSelect({
       {history.map((s) => (
         <option key={s.id} value={s.id}>
           {longDate(s.date)}
-          {s.games.length > 0 && ` · ${clock(Math.min(...s.games.map((g) => g.startedAt)))}`}
+          {s.games.length > 0 &&
+            ` · ${clock(Math.min(...s.games.map((g) => g.startedAt)))}`}
           {` · ${s.games.length} games`}
         </option>
       ))}
     </select>
-  )
+  );
 }

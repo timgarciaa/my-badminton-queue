@@ -1,38 +1,54 @@
-import { useState } from 'react'
-import { heldIds } from '../lib/plan'
-import { useStore } from '../store/useStore'
-import type { Player } from '../types'
-import { PlayerTags } from './ui'
+import { useState } from "react";
+import { heldIds } from "../lib/plan";
+import { useStore } from "../store/useStore";
+import type { Player } from "../types";
+import { PlayerTags } from "./ui";
 
 /**
  * Pick four players who asked to play together: the first two tapped are one
  * team, the next two the other.
  */
-export function SetGameDialog({ players, onClose }: { players: Map<string, Player>; onClose: () => void }) {
-  const session = useStore((s) => s.session)
-  const addSetGame = useStore((s) => s.addSetGame)
-  const [picked, setPicked] = useState<string[]>([])
-  const held = heldIds(session.setGames)
+export function SetGameDialog({
+  players,
+  onClose,
+}: {
+  players: Map<string, Player>;
+  onClose: () => void;
+}) {
+  const session = useStore((s) => s.session);
+  const addSetGame = useStore((s) => s.addSetGame);
+  const [picked, setPicked] = useState<string[]>([]);
+  const held = heldIds(session.setGames);
   const choices = session.attendees
     .map((a) => players.get(a.playerId))
     .filter((p): p is Player => !!p && !held.has(p.id))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   const toggle = (id: string) =>
-    setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < 4 ? [...ids, id] : ids))
+    setPicked((ids) =>
+      ids.includes(id)
+        ? ids.filter((x) => x !== id)
+        : ids.length < 4
+          ? [...ids, id]
+          : ids,
+    );
 
   const save = () => {
-    if (picked.length !== 4) return
-    addSetGame([picked[0], picked[1]], [picked[2], picked[3]])
-    onClose()
-  }
+    if (picked.length !== 4) return;
+    addSetGame([picked[0], picked[1]], [picked[2], picked[3]]);
+    onClose();
+  };
 
   const slot = (i: number) => {
-    const p = picked[i] ? players.get(picked[i]) : undefined
+    const p = picked[i] ? players.get(picked[i]) : undefined;
     return (
-      <span className={`min-w-0 flex-1 truncate ${p ? 'font-semibold' : 'text-slate-400'}`}>{p?.name ?? 'Tap a player'}</span>
-    )
-  }
+      <span
+        className={`min-w-0 flex-1 truncate ${p ? "font-semibold" : "text-slate-400"}`}
+      >
+        {p?.name ?? "Tap a player"}
+      </span>
+    );
+  };
 
   return (
     <div className="d-modal d-modal-open" role="dialog" aria-modal="true">
@@ -40,7 +56,8 @@ export function SetGameDialog({ players, onClose }: { players: Map<string, Playe
         <div>
           <h2 className="text-xl font-bold">Set a game</h2>
           <p className="text-sm text-slate-500">
-            Tap the first team, then the second. They skip other games and play next once all four are free.
+            Tap the first team, then the second. They skip other games and play
+            next once all four are free.
           </p>
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -58,9 +75,13 @@ export function SetGameDialog({ players, onClose }: { players: Map<string, Playe
         </div>
         <div className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 overflow-y-auto">
           {choices.map((p) => {
-            const i = picked.indexOf(p.id)
+            const i = picked.indexOf(p.id);
             const tone =
-              i < 0 ? 'border-slate-200 bg-white' : i < 2 ? 'border-teal-500 bg-teal-100' : 'border-amber-400 bg-amber-100'
+              i < 0
+                ? "border-slate-200 bg-white"
+                : i < 2
+                  ? "border-teal-500 bg-teal-100"
+                  : "border-amber-400 bg-amber-100";
             return (
               <button
                 key={p.id}
@@ -70,19 +91,27 @@ export function SetGameDialog({ players, onClose }: { players: Map<string, Playe
                 <span className="leading-tight">{p.name}</span>
                 <PlayerTags player={p} />
               </button>
-            )
+            );
           })}
         </div>
         <div className="d-modal-action mt-0">
           <button className="d-btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="d-btn d-btn-primary" disabled={picked.length !== 4} onClick={save}>
+          <button
+            className="d-btn d-btn-primary"
+            disabled={picked.length !== 4}
+            onClick={save}
+          >
             Set game
           </button>
         </div>
       </div>
-      <button className="d-modal-backdrop" aria-label="Close" onClick={onClose} />
+      <button
+        className="d-modal-backdrop"
+        aria-label="Close"
+        onClick={onClose}
+      />
     </div>
-  )
+  );
 }

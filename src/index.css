@@ -1,8 +1,10 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 /* daisyUI parts we use, prefixed with d- (d-card, d-btn, ...). */
 @plugin 'daisyui' {
-  prefix: 'd-';
-  include: countdown, card, badge, button, avatar, select, tab, join, stat, progress, checkbox, table, toast, alert, modal, toggle, loading;
+  prefix: "d-";
+  include:
+    countdown, card, badge, button, avatar, select, tab, join, stat, progress,
+    checkbox, table, toast, alert, modal, toggle, loading;
   themes: false;
   logs: false;
 }
@@ -10,7 +12,7 @@
 @custom-variant standalone (@media (display-mode: standalone));
 
 @plugin 'daisyui/theme' {
-  name: 'mbq';
+  name: "mbq";
   default: true;
   color-scheme: light;
   --color-base-100: var(--color-white);
@@ -44,7 +46,8 @@
 }
 
 @theme {
-  --font-sans: ui-rounded, -apple-system, 'SF Pro Rounded', system-ui, sans-serif;
+  --font-sans:
+    ui-rounded, -apple-system, "SF Pro Rounded", system-ui, sans-serif;
 
   /* Check-in feedback: the tapped tile confirms and shrinks away, the new card pops in. */
   --animate-check-out: check-out 0.35s ease-in forwards;
@@ -81,7 +84,8 @@
   }
   @keyframes glow {
     0% {
-      box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-emerald-500) 60%, transparent);
+      box-shadow: 0 0 0 0
+        color-mix(in oklab, var(--color-emerald-500) 60%, transparent);
     }
     100% {
       box-shadow: 0 0 0 12px transparent;
