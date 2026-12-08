@@ -103,7 +103,7 @@ export function SetGameDialog({
             {kind === "rankUp"
               ? movingUpHint(picked, players)
               : kind === "ranked"
-                ? "One competitive game. It's ranked, but doesn't count toward moving up."
+                ? "One competitive game. It's ranked, but doesn't count toward ranking up."
                 : "One game for fun; it isn't ranked."}
           </p>
         </div>
@@ -152,11 +152,11 @@ export function SetGameDialog({
 
 /**
  * Who can move up in a ranked set game: a player whose two opponents are
- * both at least a level above them, by winning 2 of 3.
+ * both at least a rank above them, by winning 2 of 3.
  */
 function movingUpHint(picked: string[], players: Map<string, Player>) {
   const rule =
-    "Plays a best of 3 with these teams. Winning 2 moves up anyone whose two opponents are both a level above them.";
+    "Plays a best of 3 with these teams. Winning 2 ranks up anyone whose two opponents are both a rank above them.";
   if (picked.length !== 4) return rule;
   const p = picked.map((id) => players.get(id));
   if (p.some((x) => !x)) return rule;
@@ -168,8 +168,8 @@ function movingUpHint(picked: string[], players: Map<string, Player>) {
     ...[b1, b2].filter((x) => can(x, [a1, a2])),
   ];
   if (!up.length)
-    return "Best of 3. No one here can move up: they'd need both opponents a level above them.";
-  return `Best of 3. Winning 2 moves up ${up
-    .map((x) => `${x.name} (to level ${x.skill + 1})`)
+    return "Best of 3. No one here can rank up: they'd need both opponents a rank above them.";
+  return `Best of 3. Winning 2 ranks up ${up
+    .map((x) => `${x.name} (to rank ${x.skill + 1})`)
     .join(", ")}.`;
 }

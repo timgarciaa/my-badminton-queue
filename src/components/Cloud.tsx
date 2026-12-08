@@ -393,8 +393,8 @@ function PublicStatsLink() {
       )}
       <PageVisits />
       <p className="mt-1.5 text-xs text-slate-500">
-        Anyone with the link can see players&apos; names, skill levels, records
-        and games, without signing in. Costs and payments aren&apos;t shown.
+        Anyone with the link can see players&apos; names, ranks, records and
+        games, without signing in. Costs and payments aren&apos;t shown.
       </p>
     </div>
   );

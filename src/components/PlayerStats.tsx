@@ -24,8 +24,11 @@ import { progress, SERIES_GAMES, series, seriesIds } from "../lib/promotion";
 import {
   isRanked,
   levelOf,
+  LOSS_MMR,
   newRating,
   ratings,
+  START_MMR,
+  WIN_MMR,
   type Rating,
 } from "../lib/rating";
 import { useRoster, type PublicPlayer } from "../lib/roster";
@@ -107,7 +110,7 @@ export function PlayerStats({
           <option key={r.id} value={r.id}>
             {ordinal(place[n])} · {players.get(r.id)!.name}
             {skillOf(players.get(r.id)!) &&
-              ` · Level ${skillOf(players.get(r.id)!)}`}
+              ` · Rank ${skillOf(players.get(r.id)!)}`}
           </option>
         ))}
       </select>
@@ -229,7 +232,7 @@ function Profile({
   const current = me && skill! < 7 ? series(me, allGames) : undefined;
   const seriesNote =
     current?.opponents &&
-    `Best of 3 to level ${skill! + 1}: with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses}`;
+    `Best of 3 to rank ${skill! + 1}: with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses}`;
   const practice = mine.filter((g) => !isRanked(g));
 
   return (
@@ -285,7 +288,7 @@ function Profile({
             </div>
           </div>
           {skill && (
-            <LevelRing
+            <RankRing
               skill={skill}
               results={progress({ ...(player as Player), skill }, allGames)}
             />
@@ -434,7 +437,7 @@ function Profile({
           id={id}
           name={name}
           showDate={showDate}
-          empty="No ranked games yet. Win a best of 3 in set games, with the same partner against the same two players a level above, to move up a level."
+          empty="No ranked games yet. Win a rank-up match (best of 3) against two players a rank above to rank up."
           counted={counted}
           note={seriesNote || undefined}
         />
@@ -572,10 +575,18 @@ function GameList({
                   {mineA ? g.score[1] : g.score[0]}
                 </span>
               )}
+              {ranked && result && (
+                <span
+                  className={`w-9 shrink-0 text-right text-sm font-bold tabular-nums @lg:w-12 ${result === "W" ? "text-emerald-700" : "text-slate-500"}`}
+                  title="MMR"
+                >
+                  {result === "W" ? `+${WIN_MMR}` : LOSS_MMR}
+                </span>
+              )}
               {ranked && counted?.has(g.id) && (
                 <span
                   className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700"
-                  title="Against two players a level above: part of their best of 3 to move up"
+                  title="Against two players a rank above: part of their best of 3 to rank up"
                 >
                   ▲ Best of 3
                 </span>
@@ -605,15 +616,15 @@ const clock = (ms: number) =>
     minute: "2-digit",
   });
 
-/** Rank from experience (every game), with progress to the next: all time, whatever the stats show. */
+/** Level from experience (every game) and MMR (ranked games): all time, whatever the stats show. */
 function RatingBar({ rating }: { rating: Rating }) {
   const { level, into, need } = levelOf(rating.xp);
   return (
-    <div className="relative mt-5 flex items-center rounded-2xl bg-black/15 px-4 py-3 ring-1 ring-white/20">
+    <div className="relative mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl bg-black/15 px-4 py-3 ring-1 ring-white/20">
       <div className="flex min-w-48 flex-1 items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-amber-300 text-amber-950 shadow">
           <span className="text-[0.6rem] leading-none font-bold uppercase">
-            Rank
+            Level
           </span>
           <span className="text-xl leading-none font-black tabular-nums">
             {level}
@@ -621,7 +632,7 @@ function RatingBar({ rating }: { rating: Rating }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex justify-between text-xs font-bold tracking-wide text-teal-100 uppercase">
-            <span>Rank {level}</span>
+            <span>Level {level}</span>
             <span className="tabular-nums normal-case">
               {into} / {need} XP
             </span>
@@ -629,7 +640,7 @@ function RatingBar({ rating }: { rating: Rating }) {
           <div
             className="mt-1 h-2.5 overflow-hidden rounded-full bg-white/20"
             role="progressbar"
-            aria-label={`Rank ${level + 1} progress`}
+            aria-label={`Level ${level + 1} progress`}
             aria-valuemin={0}
             aria-valuemax={need}
             aria-valuenow={into}
@@ -640,16 +651,40 @@ function RatingBar({ rating }: { rating: Rating }) {
             />
           </div>
           <div className="mt-1 text-xs text-teal-50">
-            {need - into} XP to rank {level + 1} · {rating.xp} XP in all
+            {need - into} XP to level {level + 1} · {rating.xp} XP in all
           </div>
+        </div>
+      </div>
+      {/* Phones: its own row under the level, on one line. */}
+      <div
+        className="flex w-full items-baseline gap-2 border-t border-white/15 pt-2 sm:block sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right"
+        title={`MMR from ranked set games: ${START_MMR} to start, +${WIN_MMR} a win, ${LOSS_MMR} a loss`}
+      >
+        <div className="text-xs font-bold tracking-wide text-teal-100 uppercase">
+          MMR
+        </div>
+        <div className="text-3xl leading-none font-black tabular-nums">
+          {rating.mmr}
+        </div>
+        <div className="mt-1 text-xs font-bold text-teal-50 tabular-nums">
+          {rating.ranked === 0
+            ? "No ranked games yet"
+            : rating.day && rating.lastDay !== 0
+              ? `${rating.lastDay > 0 ? "+" : ""}${rating.lastDay} on ${new Date(
+                  rating.day + "T00:00",
+                ).toLocaleDateString(undefined, {
+                  day: "numeric",
+                  month: "short",
+                })}`
+              : `${rating.ranked} ranked ${rating.ranked === 1 ? "game" : "games"}`}
         </div>
       </div>
     </div>
   );
 }
 
-/** Skill level in a ring like a court's centre circle, with their best of 3 toward the next level. */
-function LevelRing({
+/** Rank (skill, 1–7) in a ring like a court's centre circle, with their best of 3 toward the next rank. */
+function RankRing({
   skill,
   results,
 }: {
@@ -661,7 +696,7 @@ function LevelRing({
   return (
     <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border-[6px] border-white bg-white/10 shadow-lg sm:h-36 sm:w-36 sm:border-8">
       <span className="text-[0.65rem] font-bold tracking-wide text-teal-100 uppercase sm:text-xs">
-        Level
+        Rank
       </span>
       <span className="text-4xl leading-none font-black tabular-nums sm:text-5xl">
         {skill}
@@ -671,13 +706,13 @@ function LevelRing({
       </span>
       {results === null ? (
         <span className="mt-1 text-[0.6rem] font-semibold text-teal-50 sm:text-[0.65rem]">
-          Top level
+          Top rank
         </span>
       ) : (
         <span
           className="mt-1 flex gap-1"
-          title={`Best of 3 to level ${skill + 1}, in set games against two level ${skill + 1}+ players: ${wins}–${losses}`}
-          aria-label={`Best of 3 to level ${skill + 1}: ${wins} won, ${losses} lost`}
+          title={`Best of 3 to rank ${skill + 1}, in rank-up matches against two rank ${skill + 1}+ players: ${wins}–${losses}`}
+          aria-label={`Best of 3 to rank ${skill + 1}: ${wins} won, ${losses} lost`}
         >
           {Array.from({ length: SERIES_GAMES }, (_, n) => (
             <span
