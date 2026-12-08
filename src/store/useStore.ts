@@ -22,6 +22,11 @@ import {
 } from "../lib/queue";
 import { isFinishedScore, missingWinner, scoreLeader } from "../lib/stats";
 import { clash } from "../lib/schedule";
+import {
+  applyPromotions,
+  seriesDecided,
+  skillSnapshot,
+} from "../lib/promotion";
 import type {
   Attendee,
   CourtBooking,
@@ -35,6 +40,7 @@ import type {
   Season,
   Session,
   SetGame,
+  SetGameKind,
   ShuttleType,
   Skill,
 } from "../types";
@@ -227,11 +233,14 @@ function beginGame(
     setId,
     stayed,
     shuttleType,
+    skills,
   }: {
     swap?: GameSwap;
     setId?: string;
     stayed?: Pair;
     shuttleType?: string;
+    /** Set games: players' skill levels now, to judge moving up. */
+    skills?: Record<string, Skill>;
   } = {},
 ): Session {
   if (s.courts[court - 1]) return s;
@@ -258,6 +267,10 @@ function beginGame(
   if (type) game.shuttleType = type;
   if (gameSwap) game.swap = gameSwap;
   if (setId) game.set = true;
+  const set = s.setGames?.find((g) => g.id === setId);
+  if (set?.rankUp) game.series = set.id;
+  else if (set?.practice) game.practice = true;
+  if (setId && skills) game.skills = skills;
   if (stayed) game.stayed = stayed;
   const ids = [...teamA, ...teamB];
   // The swapped-out player waits first in line for the next game.
@@ -265,9 +278,16 @@ function beginGame(
     ? applySwap(s.queue, gameSwap, [...teamA, ...teamB])
     : s.queue;
   // Ready sets were waiting behind this game; they play next.
+  // A rank-up match stays queued for its next game (once all four are free again).
   const setGames = s.setGames
-    ?.filter((g) => g.id !== setId)
-    .map((g) => (!setId && isSetReady(g, queue) ? { ...g, due: true } : g));
+    ?.filter((g) => g.id !== setId || g.rankUp)
+    .map((g) =>
+      g.id === setId
+        ? { ...g, due: undefined }
+        : !setId && isSetReady(g, queue)
+          ? { ...g, due: true }
+          : g,
+    );
   return {
     ...s,
     games: [...s.games, game],
@@ -318,6 +338,17 @@ function finishGame(
       ids.includes(a.playerId) ? { ...a, gamesPlayed: a.gamesPlayed + 1 } : a,
     ),
     queue: enqueue(s.queue, back),
+    // A rank-up match is over once a team has won 2 of its best of 3.
+    setGames: game.series
+      ? s.setGames?.filter(
+          (set) =>
+            set.id !== game.series ||
+            !seriesDecided(
+              s.games.map((g) => (g.id === gameId ? { ...g, winner } : g)),
+              set.id,
+            ),
+        )
+      : s.setGames,
   };
 }
 
@@ -448,7 +479,8 @@ interface State {
   setShuttlesLeft: (typeId: string, n?: number) => void;
 
   /** Hold four players for a game together; they play next once all four are free. */
-  addSetGame: (teamA: Pair, teamB: Pair) => void;
+  /** `rankUp`: a best of 3 that counts toward moving up; otherwise one ranked or practice game. */
+  addSetGame: (teamA: Pair, teamB: Pair, kind?: SetGameKind) => void;
   removeSetGame: (id: string) => void;
 
   /** Start a game; `swap` (if any) is applied to the queue first. `setId` marks a set game being played. */
@@ -540,6 +572,15 @@ export const useStore = create<State>()(
         !hasPlay(prev) && hasPlay(next) ? { ...next, date: today() } : next;
       const updateSession = (fn: (s: Session) => Session) =>
         set((st) => ({ session: dated(st.session, fn(st.session)) }));
+      /** Moves up anyone whose set game wins earned it (after a result changes). */
+      const promote = () =>
+        set((st) => {
+          const players = applyPromotions(st.players, [
+            st.session,
+            ...st.history,
+          ]);
+          return players === st.players ? st : { players };
+        });
 
       return {
         players: [],
@@ -579,7 +620,12 @@ export const useStore = create<State>()(
         updatePlayer: (id, patch) =>
           set((st) => ({
             players: st.players.map((p) =>
-              p.id === id ? { ...p, ...patch } : p,
+              p.id !== id
+                ? p
+                : patch.skill !== undefined && patch.skill !== p.skill
+                  ? // A new level by hand: wins toward the next start again.
+                    { ...p, ...patch, skillSince: Date.now() }
+                  : { ...p, ...patch },
             ),
           })),
 
@@ -1038,7 +1084,7 @@ export const useStore = create<State>()(
             };
           }),
 
-        addSetGame: (teamA, teamB) =>
+        addSetGame: (teamA, teamB, kind = "ranked") =>
           updateSession((s) => {
             const ids = [...teamA, ...teamB];
             const set: SetGame = {
@@ -1046,6 +1092,8 @@ export const useStore = create<State>()(
               teamA,
               teamB,
               createdAt: Date.now(),
+              ...(kind === "rankUp" && { rankUp: true }),
+              ...(kind === "practice" && { practice: true }),
             };
             const overlaps = (t?: { teamA: Pair; teamB: Pair }) =>
               !!t && setIds(t).some((id) => ids.includes(id));
@@ -1068,7 +1116,13 @@ export const useStore = create<State>()(
 
         startGame: (court, teamA, teamB, gameSwap, setId) =>
           updateSession((s) =>
-            beginGame(s, court, teamA, teamB, { swap: gameSwap, setId }),
+            beginGame(s, court, teamA, teamB, {
+              swap: gameSwap,
+              setId,
+              skills: setId
+                ? skillSnapshot([...teamA, ...teamB], get().players)
+                : undefined,
+            }),
           ),
 
         addShuttle: (gameId, delta) =>
@@ -1111,12 +1165,14 @@ export const useStore = create<State>()(
             };
           }),
 
-        endGame: (gameId, winner, outOfHours, score) =>
+        endGame: (gameId, winner, outOfHours, score) => {
           updateSession((s) =>
             finishGame(s, gameId, winner, [], outOfHours, score),
-          ),
+          );
+          promote();
+        },
 
-        rotateWinners: (gameId, winner, teamA, teamB, score) =>
+        rotateWinners: (gameId, winner, teamA, teamB, score) => {
           updateSession((s) => {
             const game = s.games.find((g) => g.id === gameId);
             if (!game || game.endedAt) return s;
@@ -1130,7 +1186,9 @@ export const useStore = create<State>()(
             return next === ended
               ? { ...ended, queue: enqueue(ended.queue, winners) }
               : next;
-          }),
+          });
+          promote();
+        },
 
         setWinnersStay: (court, on) =>
           updateSession((s) => ({
@@ -1163,7 +1221,7 @@ export const useStore = create<State>()(
             return { session: fix(st.session), history: st.history.map(fix) };
           }),
 
-        setWinner: (gameId, winner) =>
+        setWinner: (gameId, winner) => {
           set((st) => {
             const fix = (s: Session): Session =>
               s.games.some((g) => g.id === gameId)
@@ -1185,7 +1243,9 @@ export const useStore = create<State>()(
                   }
                 : s;
             return { session: fix(st.session), history: st.history.map(fix) };
-          }),
+          });
+          promote();
+        },
 
         setScore: (gameId, score) =>
           set((st) => {

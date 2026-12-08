@@ -517,8 +517,8 @@ describe("public stats page", () => {
     expect(res.status).toBe(200);
     expect(res.body.club).toEqual({ name: "Serve N Shout" });
     expect(res.body.players).toEqual([
-      { id: "p1", name: "Tim" },
-      { id: "p2", name: "Ana" },
+      { id: "p1", name: "Tim", skill: 4 },
+      { id: "p2", name: "Ana", skill: 2 },
     ]);
     expect(res.body.history.map((s) => s.date)).toEqual([
       "2026-10-25",
@@ -546,7 +546,7 @@ describe("public stats page", () => {
         },
       ],
     });
-    // No PIN, check-in key, money, payments or skill levels.
+    // No PIN, check-in key, money, payments or gender (skill levels are public).
     const text = JSON.stringify(res.body);
     for (const secret of [
       "secret-key",
@@ -555,7 +555,6 @@ describe("public stats page", () => {
       "courtFee",
       "price",
       "paid",
-      "skill",
       "gender",
     ]) {
       expect(text, secret).not.toContain(secret);

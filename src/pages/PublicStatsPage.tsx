@@ -143,6 +143,7 @@ function Stats({ data, player }: { data: PublicStats; player?: string }) {
         </div>
         <PlayerStats
           sessions={sessions}
+          allSessions={all}
           scope={label}
           showDate={span}
           chosen={chosen}

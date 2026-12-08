@@ -171,6 +171,9 @@ export function createClubApi(db, accounts, verify, now = () => Date.now()) {
     const players = (parse(docs.players) ?? []).map((p) => ({
       id: p.id,
       name: p.name,
+      // Skill levels are public (shown with progress toward the next level).
+      skill: p.skill,
+      skillSince: p.skillSince,
     }));
     const session = (s) =>
       s && {
@@ -192,6 +195,11 @@ export function createClubApi(db, accounts, verify, now = () => Date.now()) {
           winner: g.winner,
           score: g.score,
           outOfHours: g.outOfHours,
+          // Set games are ranked: levels when they started judge moving up.
+          set: g.set,
+          practice: g.practice,
+          series: g.series,
+          skills: g.skills,
         })),
       };
     const history = Object.keys(docs)

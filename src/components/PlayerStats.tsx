@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   bestRecord,
   checkinPlaces,
@@ -20,9 +20,27 @@ import {
   type MateRecord,
   type PlayerRecord,
 } from "../lib/stats";
+import { progress, SERIES_GAMES, series, seriesIds } from "../lib/promotion";
+import {
+  isRanked,
+  levelOf,
+  newRating,
+  ratings,
+  type Rating,
+} from "../lib/rating";
 import { useRoster, type PublicPlayer } from "../lib/roster";
-import { SKILL_LABELS, type Player, type Session } from "../types";
-import { EmptyState, PlayerTags } from "./ui";
+import {
+  SKILL_LABELS,
+  type Game,
+  type Player,
+  type Session,
+  type Skill,
+} from "../types";
+import { EmptyState, PlayerTags, SkillBadge } from "./ui";
+
+/** A player's skill level: the public page has it only once the server sends it. */
+const skillOf = (p: Player | PublicPlayer): Skill | undefined =>
+  "skill" in p ? p.skill : undefined;
 
 const pct = (r: PlayerRecord) => {
   const rate = winRate(r);
@@ -37,12 +55,15 @@ const games = (n: number) => `${n} ${n === 1 ? "game" : "games"}`;
  */
 export function PlayerStats({
   sessions,
+  allSessions,
   scope,
   showDate,
   chosen,
   onChoose,
 }: {
   sessions: Session[];
+  /** Every session, for rank and moving up (always all time). */
+  allSessions: Session[];
   /** e.g. "All time", shown on the profile. */
   scope: string;
   /** Show which session a game was in (more than one session). */
@@ -52,6 +73,11 @@ export function PlayerStats({
 }) {
   const players = useRoster();
   const [query, setQuery] = useState("");
+  const rated = useMemo(() => ratings(allSessions), [allSessions]);
+  const allGames = useMemo(
+    () => allSessions.flatMap((s) => s.games),
+    [allSessions],
+  );
   const ranked = standings(playedGames(sessions)).filter((s) =>
     players.has(s.id),
   );
@@ -79,7 +105,9 @@ export function PlayerStats({
       >
         {ranked.map((r, n) => (
           <option key={r.id} value={r.id}>
-            {ordinal(place[n])} · {players.get(r.id)!.name} · {record(r)}
+            {ordinal(place[n])} · {players.get(r.id)!.name}
+            {skillOf(players.get(r.id)!) &&
+              ` · Level ${skillOf(players.get(r.id)!)}`}
           </option>
         ))}
       </select>
@@ -115,11 +143,7 @@ export function PlayerStats({
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {r.player.name}
                 </span>
-                <span
-                  className={`shrink-0 text-sm tabular-nums ${r.id === ranked[i].id ? "text-teal-50" : "text-slate-500"}`}
-                >
-                  {record(r)}
-                </span>
+                {skillOf(r.player) && <SkillBadge skill={skillOf(r.player)!} />}
               </button>
             </li>
           ))}
@@ -137,6 +161,8 @@ export function PlayerStats({
           player={players.get(ranked[i].id)!}
           place={place[i]}
           of={ranked.length}
+          rating={rated.get(ranked[i].id) ?? newRating()}
+          allGames={allGames}
           sessions={sessions}
           scope={scope}
           showDate={showDate}
@@ -151,6 +177,8 @@ function Profile({
   player,
   place,
   of,
+  rating,
+  allGames,
   sessions,
   scope,
   showDate,
@@ -159,13 +187,15 @@ function Profile({
   player: Player | PublicPlayer;
   place: number;
   of: number;
+  rating: Rating;
+  /** Every game, for wins toward the next level. */
+  allGames: Game[];
   sessions: Session[];
   scope: string;
   showDate: boolean;
   onChoose: (id: string) => void;
 }) {
   const players = useRoster();
-  const [allGames, setAllGames] = useState(false);
   const id = player.id;
   const name = (other: string) => players.get(other)?.name ?? "Removed player";
   const played = playedGames(sessions);
@@ -173,7 +203,6 @@ function Profile({
     (g) => g.teamA.includes(id) || g.teamB.includes(id),
   );
   const rec = playerRecords(played).get(id) ?? emptyRecord();
-  const rate = winRate(rec);
   const run = streaks(played).get(id) ?? { wins: 0, losses: 0, current: 0 };
   const recent = form(played, id);
   const partners = mateRecords(played, id, "partner");
@@ -193,7 +222,15 @@ function Profile({
   const toughest = worstRecord(opponents);
   const easiest = bestRecord(opponents);
   const goTo = partners[0];
-  const shown = allGames ? mine : mine.slice(0, 15);
+  const ranked = mine.filter(isRanked);
+  const skill = skillOf(player);
+  const me = skill ? { ...(player as Player), skill } : undefined;
+  const counted = me ? seriesIds(me, allGames) : new Set<string>();
+  const current = me && skill! < 7 ? series(me, allGames) : undefined;
+  const seriesNote =
+    current?.opponents &&
+    `Best of 3 to level ${skill! + 1}: with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses}`;
+  const practice = mine.filter((g) => !isRanked(g));
 
   return (
     <div className="space-y-5">
@@ -215,7 +252,7 @@ function Profile({
             <h3 className="truncate text-3xl font-black tracking-tight sm:text-4xl">
               {player.name}
             </h3>
-            {"skill" in player && (
+            {"active" in player && (
               <div className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-teal-50">
                 <PlayerTags player={player} />
                 {SKILL_LABELS[player.skill]}
@@ -239,7 +276,7 @@ function Profile({
                   className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-black shadow ${
                     r === "W"
                       ? "bg-white text-emerald-700"
-                      : "bg-rose-500 text-white"
+                      : "bg-slate-400/60 text-white"
                   }`}
                 >
                   {r}
@@ -247,17 +284,23 @@ function Profile({
               ))}
             </div>
           </div>
-          <WinRing rate={rate} />
+          {skill && (
+            <LevelRing
+              skill={skill}
+              results={progress({ ...(player as Player), skill }, allGames)}
+            />
+          )}
         </div>
-        <div className="relative mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <RatingBar rating={rating} />
+        <div className="relative mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <HeroTile label="Place" value={ordinal(place)} detail={`of ${of}`} />
           <HeroTile
             label="Record"
             value={record(rec)}
             detail={
               rec.played > rec.wins + rec.losses
-                ? `${rec.played - rec.wins - rec.losses} no result`
-                : "won–lost"
+                ? `${pct(rec)} won · ${rec.played - rec.wins - rec.losses} no result`
+                : `${pct(rec)} won`
             }
           />
           <HeroTile
@@ -382,6 +425,29 @@ function Profile({
         </Highlight>
       </div>
 
+      {/* Side by side on wider screens; each list fits its rows to its own width. */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <GameList
+          title="Ranked games"
+          ranked
+          games={ranked}
+          id={id}
+          name={name}
+          showDate={showDate}
+          empty="No ranked games yet. Win a best of 3 in set games, with the same partner against the same two players a level above, to move up a level."
+          counted={counted}
+          note={seriesNote || undefined}
+        />
+        <GameList
+          title="Practice games"
+          games={practice}
+          id={id}
+          name={name}
+          showDate={showDate}
+          empty="No practice games."
+        />
+      </div>
+
       <div className="grid items-start gap-5 sm:grid-cols-2">
         <MateTable
           title="Partners"
@@ -396,86 +462,140 @@ function Profile({
           onChoose={onChoose}
         />
       </div>
-
-      <section className="d-card d-card-border overflow-hidden bg-base-100 shadow-sm">
-        <div className="flex items-baseline justify-between border-b border-slate-100 px-4 py-3">
-          <h3 className="text-lg font-bold">Games</h3>
-          <span className="text-xs text-slate-500">
-            Newest first · {games(mine.length)}
-          </span>
-        </div>
-        <ul className="divide-y divide-slate-100">
-          {shown.map((g) => {
-            const mineA = g.teamA.includes(id);
-            const [us, them] = mineA ? [g.teamA, g.teamB] : [g.teamB, g.teamA];
-            const result = !g.winner
-              ? null
-              : (g.winner === "A") === mineA
-                ? "W"
-                : "L";
-            return (
-              <li
-                key={`${g.date}-${g.id}`}
-                className="flex items-center gap-3 px-4 py-2.5"
-              >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black ${
-                    result === "W"
-                      ? "bg-emerald-100 text-emerald-700"
-                      : result === "L"
-                        ? "bg-rose-100 text-rose-600"
-                        : "bg-slate-100 text-slate-400"
-                  }`}
-                  title={
-                    result === "W"
-                      ? "Won"
-                      : result === "L"
-                        ? "Lost"
-                        : g.outOfHours
-                          ? "Out of hours"
-                          : "No result"
-                  }
-                >
-                  {result ?? "–"}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold">
-                    with{" "}
-                    {us
-                      .filter((p) => p !== id)
-                      .map(name)
-                      .join(" & ")}
-                    <span className="font-normal text-slate-500"> vs </span>
-                    {them.map(name).join(" & ")}
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    {showDate && `${longDate(g.date)} · `}Game {g.number} ·
-                    Court {g.court}
-                  </div>
-                </div>
-                {g.score && (
-                  <span className="shrink-0 text-lg font-black text-slate-800 tabular-nums">
-                    {mineA ? g.score[0] : g.score[1]}–
-                    {mineA ? g.score[1] : g.score[0]}
-                  </span>
-                )}
-                <span className="w-12 shrink-0 text-right text-sm text-slate-500 tabular-nums">
-                  {gameTime(g)}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        {mine.length > shown.length && (
-          <button
-            className="d-btn d-btn-ghost w-full rounded-none border-t border-slate-100"
-            onClick={() => setAllGames(true)}
-          >
-            Show all {mine.length} games
-          </button>
-        )}
-      </section>
     </div>
+  );
+}
+
+/** A player's games, newest first: ranked set games (marking wins toward the next level) or practice games. */
+function GameList({
+  title,
+  ranked = false,
+  games: list,
+  id,
+  name,
+  showDate,
+  empty,
+  counted,
+  note,
+}: {
+  title: string;
+  ranked?: boolean;
+  /** Ranked games in their current best of 3 toward the next level. */
+  counted?: Set<string>;
+  /** Their current best of 3, under the heading. */
+  note?: string;
+  games: (Game & { date: string; number: number })[];
+  id: string;
+  name: (id: string) => string;
+  showDate: boolean;
+  empty: string;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? list : list.slice(0, 15);
+  return (
+    <section
+      className={`@container d-card d-card-border overflow-hidden bg-base-100 shadow-sm ${ranked ? "ring-1 ring-violet-200" : ""}`}
+    >
+      <div className="flex items-baseline justify-between border-b border-slate-100 px-4 py-3">
+        <h3 className="flex items-center gap-2 text-lg font-bold">
+          {title}
+          {ranked && (
+            <span className="d-badge d-badge-secondary d-badge-soft d-badge-sm font-semibold">
+              Set games
+            </span>
+          )}
+        </h3>
+        <span className="text-xs text-slate-500">
+          {list.length > 0 && `Newest first · ${games(list.length)}`}
+        </span>
+      </div>
+      {note && (
+        <p className="border-b border-violet-100 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-800">
+          ▲ {note}
+        </p>
+      )}
+      {list.length === 0 && (
+        <p className="px-4 py-3 text-sm text-slate-500">{empty}</p>
+      )}
+      <ul className="divide-y divide-slate-100">
+        {shown.map((g) => {
+          const mineA = g.teamA.includes(id);
+          const [us, them] = mineA ? [g.teamA, g.teamB] : [g.teamB, g.teamA];
+          const result = !g.winner
+            ? null
+            : (g.winner === "A") === mineA
+              ? "W"
+              : "L";
+          return (
+            <li
+              key={`${g.date}-${g.id}`}
+              className="flex items-center gap-2.5 px-3 py-2.5 @lg:gap-3 @lg:px-4"
+            >
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-black ${
+                  result === "W"
+                    ? "bg-emerald-100 text-emerald-700"
+                    : result === "L"
+                      ? "bg-rose-100 text-rose-600"
+                      : "bg-slate-100 text-slate-400"
+                }`}
+                title={
+                  result === "W"
+                    ? "Won"
+                    : result === "L"
+                      ? "Lost"
+                      : g.outOfHours
+                        ? "Out of hours"
+                        : "No result"
+                }
+              >
+                {result ?? "–"}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="leading-snug font-semibold @lg:truncate">
+                  with{" "}
+                  {us
+                    .filter((p) => p !== id)
+                    .map(name)
+                    .join(" & ")}
+                  <span className="font-normal text-slate-500"> vs </span>
+                  {them.map(name).join(" & ")}
+                </div>
+                <div className="text-xs text-slate-500">
+                  {showDate && `${longDate(g.date)} · `}Game {g.number} · Court{" "}
+                  {g.court}
+                </div>
+              </div>
+              {g.score && (
+                <span className="shrink-0 font-black text-slate-800 tabular-nums @lg:text-lg">
+                  {mineA ? g.score[0] : g.score[1]}–
+                  {mineA ? g.score[1] : g.score[0]}
+                </span>
+              )}
+              {ranked && counted?.has(g.id) && (
+                <span
+                  className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700"
+                  title="Against two players a level above: part of their best of 3 to move up"
+                >
+                  ▲ Best of 3
+                </span>
+              )}
+              <span className="hidden w-12 shrink-0 text-right text-sm text-slate-500 tabular-nums @lg:inline">
+                {gameTime(g)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {list.length > shown.length && (
+        <button
+          className="d-btn d-btn-ghost w-full rounded-none border-t border-slate-100"
+          onClick={() => setAll(true)}
+        >
+          Show all {list.length} games
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -485,48 +605,94 @@ const clock = (ms: number) =>
     minute: "2-digit",
   });
 
-/** Win rate as a ring that fills up. */
-function WinRing({ rate }: { rate: number | null }) {
-  const r = 52;
-  const length = 2 * Math.PI * r;
+/** Rank from experience (every game), with progress to the next: all time, whatever the stats show. */
+function RatingBar({ rating }: { rating: Rating }) {
+  const { level, into, need } = levelOf(rating.xp);
   return (
-    <div className="relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">
-      <svg
-        viewBox="0 0 120 120"
-        className="h-full w-full -rotate-90"
-        aria-hidden
-      >
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          stroke="rgb(255 255 255 / 0.2)"
-          strokeWidth="12"
-        />
-        {rate !== null && (
-          <circle
-            cx="60"
-            cy="60"
-            r={r}
-            fill="none"
-            stroke="white"
-            strokeWidth="12"
-            strokeLinecap="round"
-            strokeDasharray={`${length * rate} ${length}`}
-          />
-        )}
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span
-          className={`font-black tracking-tight tabular-nums ${rate !== null && rate >= 0.995 ? "text-2xl sm:text-3xl" : "text-3xl sm:text-4xl"}`}
-        >
-          {rate === null ? "–" : `${Math.round(rate * 100)}%`}
-        </span>
-        <span className="text-[0.65rem] font-bold tracking-wide text-teal-100 uppercase sm:text-xs">
-          Win rate
-        </span>
+    <div className="relative mt-5 flex items-center rounded-2xl bg-black/15 px-4 py-3 ring-1 ring-white/20">
+      <div className="flex min-w-48 flex-1 items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-amber-300 text-amber-950 shadow">
+          <span className="text-[0.6rem] leading-none font-bold uppercase">
+            Rank
+          </span>
+          <span className="text-xl leading-none font-black tabular-nums">
+            {level}
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex justify-between text-xs font-bold tracking-wide text-teal-100 uppercase">
+            <span>Rank {level}</span>
+            <span className="tabular-nums normal-case">
+              {into} / {need} XP
+            </span>
+          </div>
+          <div
+            className="mt-1 h-2.5 overflow-hidden rounded-full bg-white/20"
+            role="progressbar"
+            aria-label={`Rank ${level + 1} progress`}
+            aria-valuemin={0}
+            aria-valuemax={need}
+            aria-valuenow={into}
+          >
+            <div
+              className="h-full rounded-full bg-amber-300"
+              style={{ width: `${(into / need) * 100}%` }}
+            />
+          </div>
+          <div className="mt-1 text-xs text-teal-50">
+            {need - into} XP to rank {level + 1} · {rating.xp} XP in all
+          </div>
+        </div>
       </div>
+    </div>
+  );
+}
+
+/** Skill level in a ring like a court's centre circle, with their best of 3 toward the next level. */
+function LevelRing({
+  skill,
+  results,
+}: {
+  skill: Skill;
+  results: ("W" | "L")[] | null;
+}) {
+  const wins = results?.filter((r) => r === "W").length ?? 0;
+  const losses = (results?.length ?? 0) - wins;
+  return (
+    <div className="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border-[6px] border-white bg-white/10 shadow-lg sm:h-36 sm:w-36 sm:border-8">
+      <span className="text-[0.65rem] font-bold tracking-wide text-teal-100 uppercase sm:text-xs">
+        Level
+      </span>
+      <span className="text-4xl leading-none font-black tabular-nums sm:text-5xl">
+        {skill}
+      </span>
+      <span className="mt-0.5 text-[0.65rem] font-bold sm:text-xs">
+        {SKILL_LABELS[skill]}
+      </span>
+      {results === null ? (
+        <span className="mt-1 text-[0.6rem] font-semibold text-teal-50 sm:text-[0.65rem]">
+          Top level
+        </span>
+      ) : (
+        <span
+          className="mt-1 flex gap-1"
+          title={`Best of 3 to level ${skill + 1}, in set games against two level ${skill + 1}+ players: ${wins}–${losses}`}
+          aria-label={`Best of 3 to level ${skill + 1}: ${wins} won, ${losses} lost`}
+        >
+          {Array.from({ length: SERIES_GAMES }, (_, n) => (
+            <span
+              key={n}
+              className={`h-2 w-2 rounded-full sm:h-2.5 sm:w-2.5 ${
+                results[n] === "W"
+                  ? "bg-amber-300"
+                  : results[n] === "L"
+                    ? "bg-slate-400"
+                    : "bg-white/30"
+              }`}
+            />
+          ))}
+        </span>
+      )}
     </div>
   );
 }

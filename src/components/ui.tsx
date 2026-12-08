@@ -13,6 +13,8 @@ export const SKILL_COLORS: Record<Skill, string> = {
   3: "bg-amber-100 text-amber-800 ring-amber-300",
   4: "bg-orange-100 text-orange-800 ring-orange-300",
   5: "bg-rose-100 text-rose-800 ring-rose-300",
+  6: "bg-fuchsia-100 text-fuchsia-800 ring-fuchsia-300",
+  7: "bg-violet-100 text-violet-800 ring-violet-300",
 };
 
 export function SkillBadge({

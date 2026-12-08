@@ -144,6 +144,7 @@ export function StatsPage() {
       ) : view === "players" ? (
         <PlayerStats
           sessions={sessions}
+          allSessions={all}
           scope={label}
           showDate={span}
           chosen={chosen}

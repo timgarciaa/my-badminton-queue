@@ -1,7 +1,8 @@
 import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { setIds, type PlannedGame } from "../lib/plan";
 import { isHelpStruggling, isSkillMatch, useStore } from "../store/useStore";
-import type { GameSwap, Pair, Player, SetGame } from "../types";
+import type { Game, GameSwap, Pair, Player, SetGame } from "../types";
+import { seriesScore } from "../lib/promotion";
 import { EmptyState, PlayerTags, useNow } from "./ui";
 
 const SWAP_REASON: Record<GameSwap["reason"], string> = {
@@ -162,7 +163,10 @@ export function QueuePanel({
             </h3>
             {setNext && (
               <span className="d-badge d-badge-secondary d-badge-soft d-badge-sm font-semibold">
-                Set game
+                {setLabel(
+                  setGames.find((g) => g.id === next?.set),
+                  session.games,
+                )}
               </span>
             )}
             {manual && (
@@ -366,6 +370,9 @@ function SetGameRow({
           Cancel
         </button>
       </div>
+      <p className="mt-1 text-xs font-semibold text-violet-700">
+        {setLabel(game, session.games)}
+      </p>
       <p className="mt-1 text-xs text-violet-800">
         {waitingFor.length
           ? `Waiting for ${waitingFor.map((x) => `${name(x.id)} (${x.why})`).join(", ")}`
@@ -557,4 +564,11 @@ function HelpToggle() {
       />
     </label>
   );
+}
+
+/** What a set game is for, e.g. "Rank up · best of 3 · 1–0". */
+function setLabel(set: SetGame | undefined, games: Game[]) {
+  if (set?.rankUp)
+    return `Rank up · best of 3 · ${seriesScore(games, set.id).join("–")}`;
+  return set?.practice ? "Practice · 1 game" : "Ranked · 1 game";
 }

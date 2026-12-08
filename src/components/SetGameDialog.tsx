@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { heldIds } from "../lib/plan";
 import { useStore } from "../store/useStore";
-import type { Player } from "../types";
+import { MAX_SKILL, type Player, type SetGameKind } from "../types";
+
+const KINDS: [SetGameKind, string][] = [
+  ["rankUp", "Rank up · best of 3"],
+  ["ranked", "Ranked · 1 game"],
+  ["practice", "Practice · 1 game"],
+];
 import { PlayerTags } from "./ui";
 
 /**
@@ -18,6 +24,8 @@ export function SetGameDialog({
   const session = useStore((s) => s.session);
   const addSetGame = useStore((s) => s.addSetGame);
   const [picked, setPicked] = useState<string[]>([]);
+  /** A rank-up best of 3 by default. */
+  const [kind, setKind] = useState<SetGameKind>("rankUp");
   const held = heldIds(session.setGames);
   const choices = session.attendees
     .map((a) => players.get(a.playerId))
@@ -35,7 +43,7 @@ export function SetGameDialog({
 
   const save = () => {
     if (picked.length !== 4) return;
-    addSetGame([picked[0], picked[1]], [picked[2], picked[3]]);
+    addSetGame([picked[0], picked[1]], [picked[2], picked[3]], kind);
     onClose();
   };
 
@@ -72,6 +80,32 @@ export function SetGameDialog({
             <span className="text-slate-400">&amp;</span>
             {slot(3)}
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className="d-join"
+            role="radiogroup"
+            aria-label="Kind of set game"
+          >
+            {KINDS.map(([k, label]) => (
+              <button
+                key={k}
+                className={`d-btn d-join-item ${kind === k ? (k === "practice" ? "d-btn-neutral" : "d-btn-secondary") : ""}`}
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => setKind(k)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="min-w-0 flex-1 text-sm text-slate-500">
+            {kind === "rankUp"
+              ? movingUpHint(picked, players)
+              : kind === "ranked"
+                ? "One competitive game. It's ranked, but doesn't count toward moving up."
+                : "One game for fun; it isn't ranked."}
+          </p>
         </div>
         <div className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 overflow-y-auto">
           {choices.map((p) => {
@@ -114,4 +148,28 @@ export function SetGameDialog({
       />
     </div>
   );
+}
+
+/**
+ * Who can move up in a ranked set game: a player whose two opponents are
+ * both at least a level above them, by winning 2 of 3.
+ */
+function movingUpHint(picked: string[], players: Map<string, Player>) {
+  const rule =
+    "Plays a best of 3 with these teams. Winning 2 moves up anyone whose two opponents are both a level above them.";
+  if (picked.length !== 4) return rule;
+  const p = picked.map((id) => players.get(id));
+  if (p.some((x) => !x)) return rule;
+  const [a1, a2, b1, b2] = p as Player[];
+  const can = (me: Player, them: Player[]) =>
+    me.skill < MAX_SKILL && them.every((o) => o.skill >= me.skill + 1);
+  const up = [
+    ...[a1, a2].filter((x) => can(x, [b1, b2])),
+    ...[b1, b2].filter((x) => can(x, [a1, a2])),
+  ];
+  if (!up.length)
+    return "Best of 3. No one here can move up: they'd need both opponents a level above them.";
+  return `Best of 3. Winning 2 moves up ${up
+    .map((x) => `${x.name} (to level ${x.skill + 1})`)
+    .join(", ")}.`;
 }

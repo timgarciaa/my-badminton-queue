@@ -1,4 +1,7 @@
-export type Skill = 1 | 2 | 3 | 4 | 5;
+export type Skill = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+/** The top level; nobody moves up from here. */
+export const MAX_SKILL: Skill = 7;
 
 export const SKILL_LABELS: Record<Skill, string> = {
   1: "Beginner",
@@ -6,6 +9,8 @@ export const SKILL_LABELS: Record<Skill, string> = {
   3: "Intermediate",
   4: "High-Int",
   5: "Advanced",
+  6: "Expert",
+  7: "Elite",
 };
 
 export type Gender = "M" | "F";
@@ -16,6 +21,11 @@ export interface Player {
   id: string;
   name: string;
   skill: Skill;
+  /**
+   * When their skill level last changed (by hand or moving up). Only set
+   * games after this count toward moving up; missing: since they were added.
+   */
+  skillSince?: number;
   /** Missing on players created before gender was added. */
   gender?: Gender;
   active: boolean;
@@ -114,6 +124,12 @@ export interface Game {
   outOfHours?: boolean;
   /** Started from a set game (four players who asked to play together). */
   set?: boolean;
+  /** A set game marked practice: one game that isn't ranked. */
+  practice?: boolean;
+  /** A rank-up match's games: the set game's id, shared by its best of 3. */
+  series?: string;
+  /** Set games: each player's skill level when it started, to judge moving up. */
+  skills?: Record<string, Skill>;
   /** Winners of the previous game on this court, who stayed on and split up. */
   stayed?: Pair;
 }
@@ -132,7 +148,17 @@ export interface SetGame {
    * set plays next. Until then it waits behind that game.
    */
   due?: boolean;
+  /**
+   * A rank-up match: a best of 3 with these teams. It stays queued after each
+   * game until a team has won 2, and only these games count toward moving up.
+   */
+  rankUp?: boolean;
+  /** One practice game that isn't ranked. Neither flag: one ranked game. */
+  practice?: boolean;
 }
+
+/** What a set game is for: moving up (best of 3), one ranked game, or practice. */
+export type SetGameKind = "rankUp" | "ranked" | "practice";
 
 /** The phone check-in link for a session, while it is open. */
 export interface RemoteCheckin {

@@ -21,7 +21,7 @@ type Mode = "add" | "import";
 type Filter = "all" | "M" | "F" | "nogender" | "archived";
 type Sort = "name" | "skill" | "wins";
 
-const SKILLS: Skill[] = [1, 2, 3, 4, 5];
+const SKILLS: Skill[] = [1, 2, 3, 4, 5, 6, 7];
 const GENDER_ON: Record<Gender, string> = {
   M: "bg-indigo-100 text-indigo-800 border-indigo-300",
   F: "bg-pink-100 text-pink-800 border-pink-300",

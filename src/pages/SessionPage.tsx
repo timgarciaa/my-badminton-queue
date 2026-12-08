@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { allSplits, partnerCounts } from "../lib/balance";
 import { byName, gameShuttleType, shuttlesInStock } from "../lib/cost";
 import { matchSkill, winnersStayGame } from "../lib/plan";
+import { seriesScore } from "../lib/promotion";
 import { planNext } from "../lib/nextGame";
 import { QueuePanel } from "../components/QueuePanel";
 import { clock, dayLabel, sameDay, upcoming } from "../lib/schedule";
@@ -349,7 +350,20 @@ function CourtCard({
         )}
         {game.set && (
           <p className="w-full rounded-lg bg-violet-500/30 px-3 py-1.5 text-xs leading-snug">
-            <strong>Set game</strong> · these four asked to play together
+            {game.series ? (
+              <>
+                <strong>Rank up · best of 3</strong> · game{" "}
+                {session.games.filter((g) => g.series === game.series).length} ·{" "}
+                {seriesScore(session.games, game.series).join("–")} so far
+              </>
+            ) : (
+              <>
+                <strong>
+                  {game.practice ? "Practice set game" : "Ranked set game"}
+                </strong>{" "}
+                · these four asked to play together
+              </>
+            )}
           </p>
         )}
         {game.swap && (

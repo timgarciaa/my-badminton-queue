@@ -316,7 +316,13 @@ function GameRow({
             </button>
           )}
           {game.set && (
-            <span className="font-semibold text-violet-700">Set game</span>
+            <span className="font-semibold text-violet-700">
+              {game.series
+                ? "Set game · Rank up best of 3"
+                : game.practice
+                  ? "Set game · Practice"
+                  : "Set game · Ranked"}
+            </span>
           )}
           {game.swap && (
             <span className="text-sky-700">
