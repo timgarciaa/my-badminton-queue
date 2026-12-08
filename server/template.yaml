@@ -1,6 +1,15 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: MBQ API - phone check-in and club data with organizer sign-in (Lambda function URL, DynamoDB, Cognito). Deploy with server/deploy.sh.
 
+Metadata:
+  com.aws.cloudformation.Context:
+    arch: >-
+      The iPad app and players' phones call one public Lambda function URL
+      (CORS limited to AllowOrigin). The function reads and writes two
+      DynamoDB tables (short-lived check-in codes with TTL, and club data)
+      and checks organizer sign-ins against a Cognito user pool; it logs to
+      a CloudWatch log group.
+
 Parameters:
   AllowOrigin:
     Type: String
@@ -9,10 +18,22 @@ Parameters:
 
 Resources:
   # One item per open check-in; removed by TTL a day after the iPad last updated it.
+  # Nothing worth keeping: codes only last a day.
   Table:
     Type: AWS::DynamoDB::Table
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Holds each open phone check-in under its join code until TTL removes it a day later.
+        must:
+          - Key stays 'code' (string); lambda.mjs reads and writes items by it.
+          - TTL attribute stays 'expires'; check-ins compare it to now.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       BillingMode: PAY_PER_REQUEST
+      # Encrypted with the AWS-managed KMS key (aws/dynamodb).
+      SSESpecification:
+        SSEEnabled: true
       AttributeDefinitions:
         - { AttributeName: code, AttributeType: S }
       KeySchema:
@@ -24,10 +45,19 @@ Resources:
   # Clubs, their documents, organizers and join codes (see server/lambda.mjs).
   ClubTable:
     Type: AWS::DynamoDB::Table
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The only copy of each club's players, sessions, history, organizers and visit counts.
+        must:
+          - Keys stay pk/sk (strings); changing them replaces the table and loses club data.
+          - DeletionPolicy and UpdateReplacePolicy stay Retain.
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
       BillingMode: PAY_PER_REQUEST
+      # Encrypted with the AWS-managed KMS key (aws/dynamodb).
+      SSESpecification:
+        SSEEnabled: true
       AttributeDefinitions:
         - { AttributeName: pk, AttributeType: S }
         - { AttributeName: sk, AttributeType: S }
@@ -42,6 +72,11 @@ Resources:
   # sign-up (or server/club.sh); which club they organize is in the club table.
   UserPool:
     Type: AWS::Cognito::UserPool
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Organizer sign-in with username and password only; accounts are made by the API, not self sign-up.
+        must:
+          - Keep the custom 'club' attribute; the app reads it from the ID token.
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
@@ -65,6 +100,12 @@ Resources:
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The browser app's sign-in client; no secret because it runs in the browser, and a year-long refresh token keeps the club iPad signed in.
+        must:
+          - ExplicitAuthFlows keep USER_PASSWORD_AUTH and REFRESH_TOKEN_AUTH; the app uses both.
+          - GenerateSecret stays false.
     Properties:
       UserPoolId: !Ref UserPool
       ClientName: mbq-app
@@ -82,6 +123,9 @@ Resources:
 
   Role:
     Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Gives the function only the table and user-pool actions the API uses, plus logging.
     Properties:
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -116,6 +160,11 @@ Resources:
 
   Function:
     Type: AWS::Lambda::Function
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The whole API (check-in, club data, sign-up, visits); deploy.sh uploads the real code over the placeholder.
+        must:
+          - Handler stays lambda.handler and the TABLE, CLUB_TABLE, USER_POOL_ID and CLIENT_ID variables stay set.
     Properties:
       Runtime: nodejs22.x
       Architectures: [arm64]
@@ -135,12 +184,19 @@ Resources:
 
   Logs:
     Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
     Properties:
       LogGroupName: !Sub /aws/lambda/${Function}
       RetentionInDays: 14
 
   Url:
     Type: AWS::Lambda::Url
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: A public HTTPS endpoint for the app and players' phones without API Gateway; the code checks sign-in tokens and check-in keys itself.
+        must:
+          - AllowHeaders keep content-type, x-key, x-pin and authorization; the app sends them.
     Properties:
       TargetFunctionArn: !Ref Function
       AuthType: NONE
