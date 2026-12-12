@@ -52,8 +52,9 @@ export function NumberField({
     const width = 3 * 64 + 2 * 8 + 2 * 8;
     const height = 4 * 56 + 3 * 8 + 2 * 8;
     const below = box.bottom + 8 + height <= window.innerHeight;
+    const rawTop = below ? box.bottom + 8 : Math.max(8, box.top - 8 - height);
     setPlace({
-      top: below ? box.bottom + 8 : Math.max(8, box.top - 8 - height),
+      top: Math.max(8, Math.min(rawTop, window.innerHeight - height - 8)),
       left: Math.min(
         Math.max(8, box.left + box.width / 2 - width / 2),
         window.innerWidth - width - 8,

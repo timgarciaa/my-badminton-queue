@@ -125,11 +125,11 @@ export function Standings({
           <table className="d-table d-table-pin-rows d-table-sm w-full table-fixed tabular-nums">
             <thead>
               <tr className="bg-white">
-                <th className="w-16">#</th>
+                <th className="w-14 sm:w-16">#</th>
                 <th>Player</th>
-                <th className="w-11 text-center">W</th>
-                <th className="w-11 text-center">L</th>
-                <th className="w-18 text-right">Win %</th>
+                <th className="w-9 text-center sm:w-11">W</th>
+                <th className="w-9 text-center sm:w-11">L</th>
+                <th className="w-16 text-right sm:w-18">Win %</th>
               </tr>
             </thead>
             <tbody>
@@ -147,9 +147,9 @@ export function Standings({
                 >
                   <PlaceCell places={place} i={i} />
                   <td>
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5 sm:gap-2">
                       <span
-                        className="min-w-0 truncate text-base font-semibold"
+                        className="min-w-0 truncate text-sm font-semibold sm:text-base"
                         title={s.player!.name}
                       >
                         {s.player!.name}
@@ -246,9 +246,9 @@ export function WinsStandings({
           <table className="d-table d-table-pin-rows d-table-sm w-full table-fixed tabular-nums">
             <thead>
               <tr className="bg-white">
-                <th className="w-16">#</th>
+                <th className="w-14 sm:w-16">#</th>
                 <th>Player</th>
-                <th className="w-32 text-right">Wins</th>
+                <th className="w-24 text-right sm:w-32">Wins</th>
               </tr>
             </thead>
             <tbody>
@@ -256,9 +256,9 @@ export function WinsStandings({
                 <tr key={r.id}>
                   <PlaceCell places={place} i={i} />
                   <td>
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-1.5 sm:gap-2">
                       <span
-                        className="min-w-0 truncate text-base font-semibold"
+                        className="min-w-0 truncate text-sm font-semibold sm:text-base"
                         title={name(r.id)}
                       >
                         {name(r.id)}

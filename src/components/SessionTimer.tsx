@@ -76,25 +76,26 @@ export function SessionTimer({
     if (!next) {
       return (
         <button
-          className="d-btn d-btn-primary h-11 whitespace-nowrap"
+          className="d-btn d-btn-primary d-btn-sm whitespace-nowrap sm:h-11 sm:px-4 sm:text-sm"
           onClick={onSchedule}
         >
-          <CalendarIcon />
-          Schedule a game
+          <CalendarIcon className="h-4 w-4 sm:h-5 sm:w-5" />
+          <span className="sm:hidden">Schedule</span>
+          <span className="hidden sm:inline">Schedule a game</span>
         </button>
       );
     }
     const soon = next.start - now < DAY_MS;
     return (
       <button
-        className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-1.5 text-slate-800 ring-1 ring-slate-200"
+        className="flex items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-1 text-slate-800 ring-1 ring-slate-200 sm:px-3 sm:py-1.5"
         onClick={onSchedule}
         title={`${dayLabel(next.start)}, ${timeRange(next.start, next.end)}. Starts by itself.`}
       >
         {soon ? (
           <>
             <Label>{["Starts", "in"]}</Label>
-            <span className="text-2xl font-bold">
+            <span className="text-lg font-bold sm:text-2xl">
               <Clock ms={next.start - now} />
             </span>
           </>
@@ -102,8 +103,10 @@ export function SessionTimer({
           <>
             <Label>{["Next", "game"]}</Label>
             <span className="text-left leading-tight">
-              <span className="block font-bold">{dayLabel(next.start)}</span>
-              <span className="block text-sm text-slate-500">
+              <span className="block text-sm font-bold sm:text-base">
+                {dayLabel(next.start)}
+              </span>
+              <span className="block text-xs text-slate-500 sm:text-sm">
                 {timeRange(next.start, next.end)}
               </span>
             </span>
@@ -130,7 +133,7 @@ export function SessionTimer({
   return (
     <div className="relative">
       <button
-        className={`flex items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ${tone}`}
+        className={`flex items-center gap-2 rounded-xl px-2.5 py-1 ring-1 sm:px-3 sm:py-1.5 ${tone}`}
         onClick={() => setOpen((o) => !o)}
         title={`Ends at ${end}`}
       >
@@ -141,14 +144,14 @@ export function SessionTimer({
               ? ["Time's", "up"]
               : ["Time", "left"]}
         </Label>
-        <span className="text-2xl font-bold">
+        <span className="text-lg font-bold sm:text-2xl">
           <Clock ms={left} />
         </span>
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="d-card absolute top-full left-1/2 z-50 mt-2 w-64 -translate-x-1/2 space-y-2 bg-base-100 p-3 shadow-lg">
+          <div className="d-card absolute top-full right-0 z-50 mt-2 w-64 space-y-2 bg-base-100 p-3 shadow-lg lg:right-auto lg:left-1/2 lg:-translate-x-1/2">
             {waiting ? (
               <>
                 <p className="text-sm text-slate-600">

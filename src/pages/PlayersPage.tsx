@@ -35,6 +35,9 @@ export function PlayersPage() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("name");
+  const [mobilePanel, setMobilePanel] = useState<"none" | "add" | "roster">(
+    () => (players.length === 0 ? "add" : "none"),
+  );
   // Ids missing gender when that filter was picked; rows stay put while you set them.
   const [noGenderIds, setNoGenderIds] = useState<Set<string>>(new Set());
   const records = playerRecords([session, ...history].flatMap((s) => s.games));
@@ -95,9 +98,49 @@ export function PlayersPage() {
   ];
 
   return (
-    <div className="flex h-full gap-5 p-5">
-      <aside className="flex w-80 shrink-0 flex-col gap-4 overflow-y-auto">
-        <div className="d-card d-card-border bg-base-100 shadow-sm space-y-4 p-4">
+    <div className="flex min-h-full flex-col gap-3.5 p-3.5 sm:p-5 lg:h-full lg:flex-row lg:gap-5">
+      {/* Mobile controls to expand Add/Import or Roster summary on demand */}
+      <div className="flex gap-2 lg:hidden">
+        <button
+          className={`d-btn flex-1 ${
+            mobilePanel === "add"
+              ? "d-btn-primary"
+              : "d-btn-primary d-btn-soft"
+          }`}
+          aria-expanded={mobilePanel === "add"}
+          onClick={() =>
+            setMobilePanel((p) => (p === "add" ? "none" : "add"))
+          }
+        >
+          {mobilePanel === "add" ? "Hide Add / Import" : "+ Add / Import"}
+        </button>
+        {active.length > 0 && (
+          <button
+            className={`d-btn ${
+              mobilePanel === "roster"
+                ? "d-btn-neutral"
+                : "border-slate-200 bg-white"
+            }`}
+            aria-expanded={mobilePanel === "roster"}
+            onClick={() =>
+              setMobilePanel((p) => (p === "roster" ? "none" : "roster"))
+            }
+          >
+            Roster ({active.length})
+          </button>
+        )}
+      </div>
+
+      <aside
+        className={`w-full shrink-0 flex-col gap-4 lg:flex lg:w-80 lg:overflow-y-auto ${
+          mobilePanel === "none" ? "hidden" : "flex"
+        }`}
+      >
+        <div
+          className={`d-card d-card-border space-y-4 bg-base-100 p-4 shadow-sm ${
+            mobilePanel === "add" ? "block" : "hidden lg:block"
+          }`}
+        >
           <div
             role="tablist"
             className="d-tabs d-tabs-box d-tabs-sm grid grid-cols-2"
@@ -119,17 +162,20 @@ export function PlayersPage() {
             <ImportForm
               onImported={() => {
                 setMode("add");
+                setMobilePanel("none");
                 pick("nogender");
               }}
             />
           )}
         </div>
-        <RosterSummary players={active} />
+        <div className={mobilePanel === "roster" ? "block" : "hidden lg:block"}>
+          <RosterSummary players={active} />
+        </div>
       </aside>
 
-      <section className="d-card d-card-border bg-base-100 shadow-sm flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="space-y-3 border-b border-slate-100 p-4">
-          <div className="flex gap-3">
+      <section className="d-card d-card-border flex min-w-0 flex-1 flex-col overflow-hidden bg-base-100 shadow-sm">
+        <div className="space-y-3 border-b border-slate-100 p-3.5 sm:p-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
             <input
               className="field py-2.5 text-base"
               placeholder={`Search ${players.length} players`}
@@ -137,7 +183,7 @@ export function PlayersPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
             <select
-              className="d-select h-auto w-40 shrink-0 font-semibold"
+              className="d-select h-auto w-full shrink-0 font-semibold sm:w-40"
               aria-label="Sort"
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
@@ -147,14 +193,17 @@ export function PlayersPage() {
               <option value="wins">Sort: Wins</option>
             </select>
           </div>
-          <div role="tablist" className="d-tabs d-tabs-border">
+          <div
+            role="tablist"
+            className="d-tabs d-tabs-border max-w-full flex-nowrap overflow-x-auto"
+          >
             {tabs
               .filter((t) => !t.hide)
               .map((t) => (
                 <button
                   key={t.id}
                   role="tab"
-                  className={`d-tab gap-1.5 font-semibold ${filter === t.id ? "d-tab-active" : ""}`}
+                  className={`d-tab gap-1.5 whitespace-nowrap font-semibold ${filter === t.id ? "d-tab-active" : ""}`}
                   onClick={() => pick(t.id)}
                 >
                   {t.label}
@@ -168,7 +217,7 @@ export function PlayersPage() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-4">
           {list.length === 0 ? (
             <EmptyState>
               {filter === "nogender"
@@ -178,7 +227,7 @@ export function PlayersPage() {
                   : "Add your regulars, or paste your list with Import list."}
             </EmptyState>
           ) : (
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(21rem,1fr))] gap-3">
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(auto-fill,minmax(21rem,1fr))]">
               {list.map((p) => (
                 <PlayerCard key={p.id} player={p} record={records.get(p.id)} />
               ))}
@@ -356,14 +405,14 @@ function SkillJoin({
   wide?: boolean;
 }) {
   return (
-    <div className={`d-join ${wide ? "grid grid-cols-5" : ""}`}>
+    <div className={`d-join ${wide ? "grid grid-cols-7" : ""}`}>
       {SKILLS.map((s) => (
         <button
           key={s}
           type="button"
           title={SKILL_LABELS[s]}
           onClick={() => onChange(s)}
-          className={`d-btn d-join-item ${wide ? "" : "d-btn-sm w-9"} ${
+          className={`d-btn d-join-item ${wide ? "px-0" : "d-btn-sm w-8 px-0 sm:w-9"} ${
             value === s
               ? `${SKILL_COLORS[s]} ring-0`
               : "bg-white text-slate-500"
@@ -489,7 +538,7 @@ function PlayerCard({
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2 px-3 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-3">
           <GenderJoin
             value={player.gender}
             onChange={(gender) => updatePlayer(player.id, { gender })}

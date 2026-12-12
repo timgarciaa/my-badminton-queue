@@ -71,6 +71,7 @@ export function SessionPage({ onGoToCheckIn }: { onGoToCheckIn: () => void }) {
   const setCourtCount = useStore((s) => s.setCourtCount);
   const players = usePlayerMap();
   const [setting, setSetting] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"courts" | "queue">("courts");
 
   const history = useStore((s) => s.history);
   const plan = planNext(session, players, history);
@@ -98,15 +99,50 @@ export function SessionPage({ onGoToCheckIn }: { onGoToCheckIn: () => void }) {
     setOpened([...open.filter((x) => x !== c), c].slice(-fits));
   const gameOn = (gameId: string | null) =>
     session.games.find((g) => g.id === gameId);
+  const activeCourts = session.courts.filter(Boolean).length;
 
   return (
-    <div className="flex h-full gap-5 p-5">
-      <section className="flex min-w-0 flex-1 flex-col gap-4">
-        <div className="flex h-11 items-center justify-between">
+    <div className="flex min-h-full flex-col gap-3.5 p-3.5 sm:p-5 lg:h-full lg:flex-row lg:gap-5">
+      {/* Mobile switcher between Courts and Queue */}
+      <div
+        role="tablist"
+        aria-label="Session view"
+        className="d-tabs d-tabs-box grid grid-cols-2 lg:hidden"
+      >
+        <button
+          role="tab"
+          aria-selected={mobilePane === "courts"}
+          className={`d-tab gap-1.5 font-semibold ${mobilePane === "courts" ? "d-tab-active" : ""}`}
+          onClick={() => setMobilePane("courts")}
+        >
+          Courts
+          <span className="d-badge d-badge-sm d-badge-ghost tabular-nums">
+            {activeCourts}/{count}
+          </span>
+        </button>
+        <button
+          role="tab"
+          aria-selected={mobilePane === "queue"}
+          className={`d-tab gap-1.5 font-semibold ${mobilePane === "queue" ? "d-tab-active" : ""}`}
+          onClick={() => setMobilePane("queue")}
+        >
+          Queue
+          <span className="d-badge d-badge-sm d-badge-ghost tabular-nums">
+            {session.queue.length}
+          </span>
+        </button>
+      </div>
+
+      <section
+        className={`min-w-0 flex-1 flex-col gap-3.5 lg:flex lg:gap-4 ${
+          mobilePane === "courts" ? "flex" : "hidden"
+        }`}
+      >
+        <div className="flex h-11 items-center justify-between gap-2">
           <h2 className="text-xl font-bold">
             Courts
             {fits < count && (
-              <span className="ml-3 text-sm font-medium text-slate-500">
+              <span className="ml-3 hidden text-sm font-medium text-slate-500 lg:inline">
                 Tap a folded court to open it
               </span>
             )}
@@ -119,7 +155,28 @@ export function SessionPage({ onGoToCheckIn }: { onGoToCheckIn: () => void }) {
             onChange={setCourtCount}
           />
         </div>
-        <div ref={courtsRef} className="flex min-h-0 flex-1 gap-4">
+        {/* Mobile & portrait tablet: full-width stacked courts */}
+        <div className="flex flex-col gap-3.5 lg:hidden">
+          {session.courts.map((gameId, i) => {
+            const game = gameOn(gameId);
+            const gameNo = game ? gameNumber(session.games, game) : 0;
+            return (
+              <CourtCard
+                key={i}
+                number={i + 1}
+                game={game}
+                gameNo={gameNo}
+                canStart={started && plan.games.length > 0}
+                blocked={
+                  !started ? waiting : "Need 4 free players in the queue"
+                }
+                players={players}
+              />
+            );
+          })}
+        </div>
+        {/* Landscape tablet & desktop: horizontal row with accordion strips */}
+        <div ref={courtsRef} className="hidden min-h-0 flex-1 gap-4 lg:flex">
           {session.courts.map((gameId, i) => {
             const game = gameOn(gameId);
             const gameNo = game ? gameNumber(session.games, game) : 0;
@@ -149,7 +206,11 @@ export function SessionPage({ onGoToCheckIn }: { onGoToCheckIn: () => void }) {
         </div>
       </section>
 
-      <aside className="flex w-88 shrink-0 flex-col gap-4">
+      <aside
+        className={`w-full shrink-0 flex-col gap-3.5 lg:flex lg:w-88 lg:gap-4 ${
+          mobilePane === "queue" ? "flex flex-1" : "hidden"
+        }`}
+      >
         <div className="flex h-11 items-center justify-between gap-2">
           <h2 className="text-xl font-bold">
             Queue{" "}
@@ -279,7 +340,7 @@ function CourtCard({
 
   if (!game) {
     return (
-      <div className="d-card relative items-center justify-center gap-4 border-2 border-dashed border-slate-300 bg-white/60 p-6">
+      <div className="d-card relative min-h-52 items-center justify-center gap-4 border-2 border-dashed border-slate-300 bg-white/60 p-6 lg:min-h-0">
         <CourtLines className="inset-6 text-slate-300/70" />
         <p className="relative rounded-full bg-slate-50 px-2 text-sm font-bold tracking-widest text-slate-400 uppercase">
           Court {number}
@@ -321,8 +382,8 @@ function CourtCard({
         </span>
       </div>
 
-      {/* Teams centred; the note slot below has a fixed height so all courts line up. */}
-      <div className="relative flex flex-1 flex-col justify-center gap-2 px-4">
+      {/* Teams centred; the note slot below has a fixed height on lg+ so all courts line up. */}
+      <div className="relative flex min-h-40 flex-1 flex-col justify-center gap-2 px-4 py-3 lg:min-h-0 lg:py-0">
         <CourtLines className="inset-x-4 inset-y-1 text-white/45" />
         {/* Before the teams so it flies under their names. */}
         <FlyingShuttle />
@@ -338,7 +399,13 @@ function CourtCard({
           <Team pair={game.teamB} players={players} total={total(game.teamB)} />
         </div>
       </div>
-      <div className="flex h-16 items-center px-4">
+      <div
+        className={`flex items-center px-4 ${
+          game.stayed || game.set || game.swap
+            ? "pb-3 lg:h-16 lg:pb-0"
+            : "h-2 lg:h-16"
+        }`}
+      >
         {game.stayed && (
           <p className="line-clamp-2 w-full rounded-lg bg-amber-400/25 px-3 py-1.5 text-xs leading-snug">
             <strong>{teamName(game.stayed)}</strong> won and stayed on
@@ -466,7 +533,7 @@ function CourtCard({
             )}
             <div className="grid grid-cols-3 gap-1.5">
               <button
-                className="d-btn d-btn-sm d-btn-ghost"
+                className="d-btn d-btn-sm d-btn-ghost px-1 text-xs sm:px-3 sm:text-sm"
                 onClick={() => {
                   setAskWinner(false);
                   setPicked(undefined);
@@ -475,14 +542,14 @@ function CourtCard({
                 Back
               </button>
               <button
-                className="d-btn d-btn-sm"
+                className="d-btn d-btn-sm px-1 text-xs sm:px-3 sm:text-sm"
                 disabled={!!winner}
                 onClick={() => finish()}
               >
                 No result
               </button>
               <button
-                className={`d-btn d-btn-sm ${timeUp && !final ? "d-btn-warning" : ""}`}
+                className={`d-btn d-btn-sm px-1 text-xs sm:px-3 sm:text-sm ${timeUp && !final ? "d-btn-warning" : ""}`}
                 // A final score (21–15) means the game finished: save it with its winner instead.
                 disabled={final}
                 onClick={() => finish(undefined, true)}
@@ -552,8 +619,10 @@ function CourtCard({
             >
               End game
             </button>
-            {/* Always takes the same space so the cards stay the same shape. */}
-            <div className={`flex gap-2 ${fresh ? "" : "invisible"}`}>
+            {/* Always takes the same space on lg+ so the cards stay the same shape. */}
+            <div
+              className={fresh ? "flex gap-2" : "hidden gap-2 lg:flex lg:invisible"}
+            >
               <button
                 className="d-btn d-btn-sm flex-1"
                 onClick={repair}

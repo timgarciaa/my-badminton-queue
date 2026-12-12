@@ -20,7 +20,13 @@ import {
   type MateRecord,
   type PlayerRecord,
 } from "../lib/stats";
-import { progress, SERIES_GAMES, series, seriesIds } from "../lib/promotion";
+import {
+  progress,
+  SERIES_GAMES,
+  series,
+  seriesIds,
+  type SeriesKind,
+} from "../lib/promotion";
 import {
   isRanked,
   levelOf,
@@ -230,10 +236,12 @@ function Profile({
   const skill = skillOf(player);
   const me = skill ? { ...(player as Player), skill } : undefined;
   const counted = me ? seriesIds(me, allGames) : new Set<string>();
-  const current = me && skill! < 7 ? series(me, allGames) : undefined;
+  const current = me ? series(me, allGames) : undefined;
   const seriesNote =
     current?.opponents &&
-    `Best of 3 to rank ${skill! + 1}: with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses}`;
+    (current.kind === "sameRank"
+      ? `Best of 3 (rank ${skill}): with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses} · losing team drops to rank ${skill! - 1}`
+      : `Best of 3 to rank ${skill! + 1}: with ${name(current.partner!)} vs ${current.opponents.map(name).join(" & ")} · ${current.wins}–${current.losses}`);
   const practice = mine.filter((g) => !isRanked(g));
 
   return (
@@ -292,6 +300,7 @@ function Profile({
             <RankRing
               skill={skill}
               results={progress({ ...(player as Player), skill }, allGames)}
+              seriesKind={current?.kind}
             />
           )}
         </div>
@@ -441,6 +450,7 @@ function Profile({
           empty="No ranked games yet. Win a rank-up match (best of 3) against two players a rank above to rank up."
           counted={counted}
           note={seriesNote || undefined}
+          seriesKind={current?.kind}
         />
         <GameList
           title="Practice games"
@@ -481,13 +491,15 @@ function GameList({
   empty,
   counted,
   note,
+  seriesKind,
 }: {
   title: string;
   ranked?: boolean;
-  /** Ranked games in their current best of 3 toward the next level. */
+  /** Ranked games in their current best of 3 toward the next level or same-rank defense. */
   counted?: Set<string>;
   /** Their current best of 3, under the heading. */
   note?: string;
+  seriesKind?: SeriesKind;
   games: (Game & { date: string; number: number })[];
   id: string;
   name: (id: string) => string;
@@ -514,8 +526,14 @@ function GameList({
         </span>
       </div>
       {note && (
-        <p className="border-b border-violet-100 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-800">
-          ▲ {note}
+        <p
+          className={`border-b px-4 py-2 text-xs font-semibold ${
+            seriesKind === "sameRank"
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-violet-100 bg-violet-50 text-violet-800"
+          }`}
+        >
+          {seriesKind === "sameRank" ? "▼" : "▲"} {note}
         </p>
       )}
       {list.length === 0 && (
@@ -586,10 +604,18 @@ function GameList({
               )}
               {ranked && counted?.has(g.id) && (
                 <span
-                  className="shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-xs font-bold text-violet-700"
-                  title="Against two players a rank above: part of their best of 3 to rank up"
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
+                    seriesKind === "sameRank"
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-violet-100 text-violet-700"
+                  }`}
+                  title={
+                    seriesKind === "sameRank"
+                      ? "Same-rank best of 3: the losing team drops a rank"
+                      : "Against two players a rank above: part of their best of 3 to rank up"
+                  }
                 >
-                  ▲ Best of 3
+                  {seriesKind === "sameRank" ? "▼ Best of 3" : "▲ Best of 3"}
                 </span>
               )}
               <span className="hidden w-12 shrink-0 text-right text-sm text-slate-500 tabular-nums @lg:inline">
@@ -684,13 +710,15 @@ function RatingBar({ rating }: { rating: Rating }) {
   );
 }
 
-/** Rank (skill, 1–7) in a ring like a court's centre circle, with their best of 3 toward the next rank. */
+/** Rank (skill, 1–7) in a ring like a court's centre circle, with their best of 3 progress. */
 function RankRing({
   skill,
   results,
+  seriesKind,
 }: {
   skill: Skill;
   results: ("W" | "L")[] | null;
+  seriesKind?: SeriesKind;
 }) {
   const wins = results?.filter((r) => r === "W").length ?? 0;
   const losses = (results?.length ?? 0) - wins;
@@ -712,8 +740,16 @@ function RankRing({
       ) : (
         <span
           className="mt-1 flex gap-1"
-          title={`Best of 3 to rank ${skill + 1}, in rank-up matches against two rank ${skill + 1}+ players: ${wins}–${losses}`}
-          aria-label={`Best of 3 to rank ${skill + 1}: ${wins} won, ${losses} lost`}
+          title={
+            seriesKind === "sameRank"
+              ? `Best of 3 (all rank ${skill}): losing team drops to rank ${skill - 1} · ${wins}–${losses}`
+              : `Best of 3 to rank ${skill + 1}, in rank-up matches against two rank ${skill + 1}+ players: ${wins}–${losses}`
+          }
+          aria-label={
+            seriesKind === "sameRank"
+              ? `Best of 3 defending rank ${skill}: ${wins} won, ${losses} lost`
+              : `Best of 3 to rank ${skill + 1}: ${wins} won, ${losses} lost`
+          }
         >
           {Array.from({ length: SERIES_GAMES }, (_, n) => (
             <span

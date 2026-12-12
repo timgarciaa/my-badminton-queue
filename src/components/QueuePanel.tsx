@@ -183,7 +183,7 @@ export function QueuePanel({
               </button>
             )}
           </div>
-          <div className="flex items-center gap-4 px-1 pb-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-1 pb-2">
             <SkillMatchToggle />
             <HelpToggle />
           </div>
@@ -296,7 +296,10 @@ export function QueuePanel({
       {drag && (
         <div
           className="pointer-events-none fixed z-50 rounded-xl bg-white px-4 py-2 text-lg font-semibold shadow-lg ring-2 ring-teal-500"
-          style={{ left: drag.x + 14, top: drag.y - 24 }}
+          style={{
+            left: Math.min(drag.x + 14, window.innerWidth - 150),
+            top: drag.y - 24,
+          }}
         >
           {name(drag.id)}
         </div>
@@ -418,7 +421,7 @@ function QueueRow({
   return (
     <li
       data-qid={id}
-      className={`flex items-center gap-1.5 rounded-lg px-1 py-1.5 transition ${
+      className={`flex items-center gap-1 rounded-lg px-1 py-1.5 transition sm:gap-1.5 ${
         selected
           ? "bg-sky-100 ring-2 ring-sky-500"
           : dropTarget
@@ -460,9 +463,9 @@ function QueueRow({
         </div>
       </button>
       {!fixed && (
-        <div className="d-join">
+        <div className="d-join shrink-0">
           <button
-            className="d-btn d-btn-sm d-btn-square d-join-item h-9 w-9 border-slate-200 bg-white"
+            className="d-btn d-btn-sm d-btn-square d-join-item h-9 w-8 border-slate-200 bg-white sm:w-9"
             onClick={onUp}
             disabled={!onUp}
             aria-label="Move up"
@@ -470,7 +473,7 @@ function QueueRow({
             ↑
           </button>
           <button
-            className="d-btn d-btn-sm d-btn-square d-join-item h-9 w-9 border-slate-200 bg-white"
+            className="d-btn d-btn-sm d-btn-square d-join-item h-9 w-8 border-slate-200 bg-white sm:w-9"
             onClick={onDown}
             disabled={!onDown}
             aria-label="Move down"
@@ -480,7 +483,7 @@ function QueueRow({
         </div>
       )}
       <button
-        className="d-btn d-btn-sm h-9 border-slate-200 bg-white"
+        className="d-btn d-btn-sm h-9 shrink-0 border-slate-200 bg-white px-2.5 sm:px-3"
         onClick={onRest}
       >
         Rest

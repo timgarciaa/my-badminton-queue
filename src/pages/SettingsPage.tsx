@@ -183,8 +183,8 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="grid h-full grid-cols-[22rem_1fr] gap-5 p-5">
-      <div className="space-y-4 overflow-y-auto">
+    <div className="flex min-h-full flex-col gap-4 p-3.5 sm:p-5 lg:grid lg:h-full lg:grid-cols-[22rem_1fr] lg:gap-5">
+      <div className="space-y-4 lg:overflow-y-auto">
         <ClubAccountCard />
         <PricingCard />
         <div className="d-card d-card-border bg-base-100 shadow-sm">
@@ -355,7 +355,7 @@ function HistoryCourt({ session }: { session: Session }) {
     );
   }
   return (
-    <div className="my-1 w-64 space-y-2 rounded-xl bg-white p-3 ring-1 ring-slate-200">
+    <div className="my-1 w-full max-w-64 space-y-2 rounded-xl bg-white p-3 ring-1 ring-slate-200">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-slate-500">Courts</span>
         <Stepper
@@ -420,33 +420,96 @@ function History({ sessions }: { sessions: Session[] }) {
         </div>
       ) : (
         <>
-          <div className="d-stats rounded-none border-b border-slate-100">
-            <div className="d-stat py-3">
-              <div className="d-stat-title">Sessions</div>
-              <div className="d-stat-value text-2xl tabular-nums">
+          <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 border-b border-slate-100 sm:grid-cols-4 sm:divide-y-0">
+            <div className="px-4 py-3">
+              <div className="text-xs font-medium text-slate-500">Sessions</div>
+              <div className="text-xl font-black tabular-nums sm:text-2xl">
                 {sessions.length}
               </div>
             </div>
-            <div className="d-stat py-3">
-              <div className="d-stat-title">Avg players</div>
-              <div className="d-stat-value text-2xl tabular-nums">
+            <div className="px-4 py-3">
+              <div className="text-xs font-medium text-slate-500">
+                Avg players
+              </div>
+              <div className="text-xl font-black tabular-nums sm:text-2xl">
                 {Math.round(avg(({ c }) => c.heads))}
               </div>
             </div>
-            <div className="d-stat py-3">
-              <div className="d-stat-title">Avg per head</div>
-              <div className="d-stat-value text-2xl tabular-nums">
+            <div className="px-4 py-3">
+              <div className="text-xs font-medium text-slate-500">
+                Avg per head
+              </div>
+              <div className="text-xl font-black tabular-nums sm:text-2xl">
                 {money(Math.round(avg(({ c }) => c.perHead)))}
               </div>
             </div>
-            <div className="d-stat py-3">
-              <div className="d-stat-title">Collected</div>
-              <div className="d-stat-value text-2xl text-emerald-700 tabular-nums">
+            <div className="px-4 py-3">
+              <div className="text-xs font-medium text-slate-500">
+                Collected
+              </div>
+              <div className="text-xl font-black text-emerald-700 tabular-nums sm:text-2xl">
                 {money(collected)}
               </div>
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+
+          {/* Mobile: expandable session cards */}
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {summaries.map(({ s, c }) => {
+              const paid = c.paidCount;
+              const expanded = open === s.id;
+              return (
+                <li key={s.id} className={expanded ? "bg-teal-50/50" : ""}>
+                  <button
+                    className={`flex w-full items-center gap-3 px-4 py-3 text-left ${expanded ? "bg-teal-50" : ""}`}
+                    aria-expanded={expanded}
+                    onClick={() => setOpen(expanded ? null : s.id)}
+                  >
+                    <span className="w-3 shrink-0 text-slate-400">
+                      {expanded ? "▾" : "▸"}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-slate-900">
+                        {longDate(s.date)}
+                      </div>
+                      <div className="text-xs text-slate-500 tabular-nums">
+                        {c.heads} players · {s.games.length} games ·{" "}
+                        {c.shuttlesUsed} shuttles
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <div className="font-bold text-slate-900">
+                        {c.pricing.style === "perGame" && (
+                          <span className="mr-1 text-xs font-normal text-slate-400">
+                            avg
+                          </span>
+                        )}
+                        {money(c.perHead)}
+                      </div>
+                      <span
+                        className={`d-badge d-badge-xs d-badge-soft ${paid === c.heads ? "d-badge-success" : "d-badge-warning"}`}
+                      >
+                        {paid}/{c.heads} paid
+                      </span>
+                    </div>
+                  </button>
+                  {expanded && (
+                    <div className="px-4 pb-3">
+                      <HistoryDetail
+                        session={s}
+                        summary={c}
+                        players={players}
+                        onTogglePaid={(pid) => togglePaid(s.id, pid)}
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          {/* Tablet / desktop: full table */}
+          <div className="hidden min-h-0 flex-1 overflow-auto md:block">
             <table className="d-table d-table-pin-rows tabular-nums">
               <thead>
                 <tr className="bg-white">
@@ -463,22 +526,6 @@ function History({ sessions }: { sessions: Session[] }) {
                 {summaries.map(({ s, c }) => {
                   const paid = c.paidCount;
                   const expanded = open === s.id;
-                  const nameOf = (id: string) => players.get(id)?.name ?? "?";
-                  const byPlayer = (
-                    a: { playerId: string },
-                    b: { playerId: string },
-                  ) => nameOf(a.playerId).localeCompare(nameOf(b.playerId));
-                  const unpaid = c.dues
-                    .filter(
-                      (d) =>
-                        d.owing > 0 ||
-                        !s.attendees.find((a) => a.playerId === d.playerId)
-                          ?.paid,
-                    )
-                    .sort(byPlayer);
-                  const paidUp = c.dues
-                    .filter((d) => !unpaid.includes(d))
-                    .sort(byPlayer);
                   return [
                     <tr
                       key={s.id}
@@ -514,102 +561,13 @@ function History({ sessions }: { sessions: Session[] }) {
                     expanded && (
                       <tr key={s.id + "-detail"} className="bg-teal-50/50">
                         <td colSpan={7} className="pt-0">
-                          <div className="flex flex-wrap gap-x-8 gap-y-2 py-2 pl-5 text-sm">
-                            <div>
-                              <p className="text-xs font-semibold text-slate-500 uppercase">
-                                Costs
-                              </p>
-                              <HistoryCourt session={s} />
-                              {c.shuttles.map((l) => (
-                                <p key={l.id}>
-                                  {c.shuttles.length > 1 ? l.name : "Shuttles"}:{" "}
-                                  {l.used} × {money(l.price)} = {money(l.cost)}
-                                </p>
-                              ))}
-                            </div>
-                            {c.pricing.style !== "split" && (
-                              <div>
-                                <p className="text-xs font-semibold text-slate-500 uppercase">
-                                  Players paid
-                                </p>
-                                <p>
-                                  {c.pricing.style === "perGame"
-                                    ? `${money(c.pricing.entry)} + ${money(c.pricing.perGame)} a game`
-                                    : `${money(c.pricing.flat)} each, unlimited games`}
-                                </p>
-                                <p>Due {money(c.expected)}</p>
-                                <p
-                                  className={
-                                    c.margin >= 0
-                                      ? "text-emerald-700"
-                                      : "text-rose-700"
-                                  }
-                                >
-                                  {money(Math.abs(c.margin))}{" "}
-                                  {c.margin >= 0 ? "over" : "short of"} costs
-                                </p>
-                              </div>
-                            )}
-                            <div className="min-w-0 flex-1 space-y-2">
-                              <div>
-                                <p className="text-xs font-semibold text-slate-500 uppercase">
-                                  {unpaid.length
-                                    ? `Not paid (${unpaid.length})`
-                                    : "Payments"}
-                                </p>
-                                {unpaid.length ? (
-                                  <>
-                                    <p className="text-xs text-slate-500">
-                                      Tap a name once they've paid.
-                                    </p>
-                                    <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                                      {unpaid.map((d) => (
-                                        <li key={d.playerId}>
-                                          <button
-                                            className="rounded-full bg-rose-50 px-3 py-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 active:scale-95"
-                                            title={`Mark ${nameOf(d.playerId)} paid`}
-                                            onClick={() =>
-                                              togglePaid(s.id, d.playerId)
-                                            }
-                                          >
-                                            {nameOf(d.playerId)}
-                                            <span className="ml-1.5 font-normal tabular-nums">
-                                              {money(d.owing)}
-                                            </span>
-                                          </button>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </>
-                                ) : (
-                                  <p className="text-emerald-700">
-                                    Everyone paid
-                                  </p>
-                                )}
-                              </div>
-                              {paidUp.length > 0 && (
-                                <div>
-                                  <p className="text-xs font-semibold text-slate-500 uppercase">
-                                    Paid ({paidUp.length})
-                                  </p>
-                                  <ul className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {paidUp.map((d) => (
-                                      <li key={d.playerId}>
-                                        <button
-                                          className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 active:scale-95"
-                                          title={`Mark ${nameOf(d.playerId)} not paid`}
-                                          onClick={() =>
-                                            togglePaid(s.id, d.playerId)
-                                          }
-                                        >
-                                          ✓ {nameOf(d.playerId)}
-                                        </button>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
-                            </div>
+                          <div className="pl-5">
+                            <HistoryDetail
+                              session={s}
+                              summary={c}
+                              players={players}
+                              onTogglePaid={(pid) => togglePaid(s.id, pid)}
+                            />
                           </div>
                         </td>
                       </tr>
@@ -622,5 +580,114 @@ function History({ sessions }: { sessions: Session[] }) {
         </>
       )}
     </section>
+  );
+}
+
+/** Expanded breakdown of a past session: costs, pricing margin, and unpaid/paid chips. */
+function HistoryDetail({
+  session: s,
+  summary: c,
+  players,
+  onTogglePaid,
+}: {
+  session: Session;
+  summary: ReturnType<typeof costSummary>;
+  players: ReturnType<typeof usePlayerMap>;
+  onTogglePaid: (playerId: string) => void;
+}) {
+  const nameOf = (id: string) => players.get(id)?.name ?? "?";
+  const byPlayer = (a: { playerId: string }, b: { playerId: string }) =>
+    nameOf(a.playerId).localeCompare(nameOf(b.playerId));
+  const unpaid = c.dues
+    .filter(
+      (d) =>
+        d.owing > 0 ||
+        !s.attendees.find((a) => a.playerId === d.playerId)?.paid,
+    )
+    .sort(byPlayer);
+  const paidUp = c.dues.filter((d) => !unpaid.includes(d)).sort(byPlayer);
+
+  return (
+    <div className="flex flex-wrap gap-x-8 gap-y-3 py-2 text-sm">
+      <div>
+        <p className="text-xs font-semibold text-slate-500 uppercase">Costs</p>
+        <HistoryCourt session={s} />
+        {c.shuttles.map((l) => (
+          <p key={l.id}>
+            {c.shuttles.length > 1 ? l.name : "Shuttles"}: {l.used} ×{" "}
+            {money(l.price)} = {money(l.cost)}
+          </p>
+        ))}
+      </div>
+      {c.pricing.style !== "split" && (
+        <div>
+          <p className="text-xs font-semibold text-slate-500 uppercase">
+            Players paid
+          </p>
+          <p>
+            {c.pricing.style === "perGame"
+              ? `${money(c.pricing.entry)} + ${money(c.pricing.perGame)} a game`
+              : `${money(c.pricing.flat)} each, unlimited games`}
+          </p>
+          <p>Due {money(c.expected)}</p>
+          <p className={c.margin >= 0 ? "text-emerald-700" : "text-rose-700"}>
+            {money(Math.abs(c.margin))} {c.margin >= 0 ? "over" : "short of"}{" "}
+            costs
+          </p>
+        </div>
+      )}
+      <div className="min-w-0 flex-1 space-y-2">
+        <div>
+          <p className="text-xs font-semibold text-slate-500 uppercase">
+            {unpaid.length ? `Not paid (${unpaid.length})` : "Payments"}
+          </p>
+          {unpaid.length ? (
+            <>
+              <p className="text-xs text-slate-500">
+                Tap a name once they&apos;ve paid.
+              </p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {unpaid.map((d) => (
+                  <li key={d.playerId}>
+                    <button
+                      className="rounded-full bg-rose-50 px-3 py-1.5 font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 active:scale-95"
+                      title={`Mark ${nameOf(d.playerId)} paid`}
+                      onClick={() => onTogglePaid(d.playerId)}
+                    >
+                      {nameOf(d.playerId)}
+                      <span className="ml-1.5 font-normal tabular-nums">
+                        {money(d.owing)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="text-emerald-700">Everyone paid</p>
+          )}
+        </div>
+        {paidUp.length > 0 && (
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase">
+              Paid ({paidUp.length})
+            </p>
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {paidUp.map((d) => (
+                <li key={d.playerId}>
+                  <button
+                    className="rounded-full bg-emerald-50 px-2.5 py-1 text-sm text-emerald-800 ring-1 ring-emerald-200 transition hover:bg-emerald-100 active:scale-95"
+                    title={`Mark ${nameOf(d.playerId)} not paid`}
+                    onClick={() => onTogglePaid(d.playerId)}
+                  >
+                    ✓ {nameOf(d.playerId)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

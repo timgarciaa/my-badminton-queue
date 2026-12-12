@@ -185,17 +185,17 @@ export function SeasonBar({
     setName("");
     onScope(seasonScope(id));
   };
-  const date = "d-input w-40 font-semibold tabular-nums";
+  const date = "d-input w-full font-semibold tabular-nums sm:w-40";
 
   return (
-    <div className="mx-5 mb-4 flex flex-wrap items-end gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200">
+    <div className="mx-3.5 mb-4 flex flex-wrap items-end gap-3 rounded-2xl bg-white px-3.5 py-3 shadow-sm ring-1 ring-slate-200 sm:mx-5 sm:px-4">
       {season && (
-        <label className="space-y-1">
+        <label className="w-full space-y-1 sm:w-auto">
           <span className="block text-xs font-semibold text-slate-500">
             Season
           </span>
           <input
-            className="d-input w-48 font-semibold"
+            className="d-input w-full font-semibold sm:w-48"
             value={season.name}
             aria-label="Season name"
             onChange={(e) => updateSeason(season.id, { name: e.target.value })}
@@ -206,7 +206,7 @@ export function SeasonBar({
           />
         </label>
       )}
-      <label className="space-y-1">
+      <label className="min-w-0 flex-1 space-y-1 sm:flex-initial">
         <span className="block text-xs font-semibold text-slate-500">From</span>
         <input
           type="date"
@@ -216,7 +216,7 @@ export function SeasonBar({
           onChange={(e) => e.target.value && setDates({ from: e.target.value })}
         />
       </label>
-      <label className="space-y-1">
+      <label className="min-w-0 flex-1 space-y-1 sm:flex-initial">
         <span className="block text-xs font-semibold text-slate-500">To</span>
         <input
           type="date"
@@ -228,9 +228,9 @@ export function SeasonBar({
       </label>
 
       {season ? (
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center justify-end gap-2 sm:ml-auto sm:w-auto">
           <button
-            className="d-btn d-btn-primary d-btn-soft h-11"
+            className="d-btn d-btn-primary d-btn-soft h-11 flex-1 sm:flex-initial"
             disabled={!sessions.some((x) => x.games.length)}
             onClick={shareSeason}
           >
@@ -259,18 +259,18 @@ export function SeasonBar({
         </div>
       ) : (
         <form
-          className="ml-auto flex items-end gap-2"
+          className="flex w-full flex-wrap items-end gap-2 sm:ml-auto sm:w-auto"
           onSubmit={(e) => {
             e.preventDefault();
             save();
           }}
         >
-          <label className="space-y-1">
+          <label className="min-w-0 flex-1 space-y-1 sm:flex-initial">
             <span className="block text-xs font-semibold text-slate-500">
               Save these dates as
             </span>
             <input
-              className="d-input w-44"
+              className="d-input w-full sm:w-44"
               placeholder={suggested}
               value={name}
               onChange={(e) => setName(e.target.value)}

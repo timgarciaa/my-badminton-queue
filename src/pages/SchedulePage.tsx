@@ -60,10 +60,10 @@ export function SchedulePage() {
     setMonth((m) => new Date(m.getFullYear(), m.getMonth() + delta, 1));
 
   return (
-    <div className="grid h-full grid-cols-[1fr_24rem] gap-5 p-5">
+    <div className="flex min-h-full flex-col gap-4 p-3.5 sm:p-5 lg:grid lg:h-full lg:grid-cols-[1fr_24rem] lg:gap-5">
       <section className="d-card d-card-border flex min-h-0 flex-col overflow-hidden bg-base-100 shadow-sm">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-          <h2 className="flex-1 text-xl font-bold">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-3 sm:px-4">
+          <h2 className="flex-1 text-lg font-bold sm:text-xl">
             {month.toLocaleDateString(undefined, {
               month: "long",
               year: "numeric",
@@ -114,7 +114,7 @@ export function SchedulePage() {
             return (
               <button
                 key={d.toISOString()}
-                className={`flex min-h-0 flex-col items-start gap-1 overflow-hidden border-r border-b border-slate-100 p-1.5 text-left transition ${
+                className={`flex min-h-14 flex-col items-start gap-1 overflow-hidden border-r border-b border-slate-100 p-1 text-left transition sm:min-h-20 sm:p-1.5 lg:min-h-0 ${
                   chosen
                     ? "bg-teal-50 ring-2 ring-teal-600 ring-inset"
                     : "hover:bg-slate-50"
@@ -137,27 +137,41 @@ export function SchedulePage() {
                 >
                   {d.getDate()}
                 </span>
-                {games.slice(0, 2).map((g) => (
-                  <span
-                    key={g.id}
-                    className="w-full truncate rounded-md bg-teal-600 px-1.5 py-0.5 text-[11px] font-semibold text-white"
-                    title={timeRange(g.start, g.end)}
-                  >
-                    {clock(g.start)}
-                  </span>
-                ))}
-                {games.length > 2 && (
-                  <span className="text-[11px] text-slate-500">
-                    +{games.length - 2} more
+                {/* Compact dot indicators on narrow phones */}
+                {games.length > 0 && (
+                  <span className="flex flex-wrap gap-1 px-1 sm:hidden">
+                    {games.slice(0, 3).map((g) => (
+                      <span
+                        key={g.id}
+                        className="h-1.5 w-1.5 rounded-full bg-teal-600"
+                      />
+                    ))}
                   </span>
                 )}
+                {/* Full time pills on tablet and desktop */}
+                <span className="hidden w-full flex-col gap-1 sm:flex">
+                  {games.slice(0, 2).map((g) => (
+                    <span
+                      key={g.id}
+                      className="w-full truncate rounded-md bg-teal-600 px-1.5 py-0.5 text-[11px] font-semibold text-white"
+                      title={timeRange(g.start, g.end)}
+                    >
+                      {clock(g.start)}
+                    </span>
+                  ))}
+                  {games.length > 2 && (
+                    <span className="text-[11px] text-slate-500">
+                      +{games.length - 2} more
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
         </div>
       </section>
 
-      <div className="min-h-0 space-y-4 overflow-y-auto">
+      <div className="space-y-4 lg:min-h-0 lg:overflow-y-auto">
         <GameForm
           key={`${day.toDateString()}-${editing?.id ?? "new"}`}
           day={day}
@@ -373,7 +387,7 @@ function Upcoming({
   const live = game.start <= now;
   return (
     <li
-      className={`flex items-center gap-2 px-1 py-2 ${editing ? "rounded-lg bg-teal-50" : ""}`}
+      className={`flex flex-wrap items-center gap-2 px-1 py-2 ${editing ? "rounded-lg bg-teal-50" : ""}`}
     >
       <div className="min-w-0 flex-1">
         <div className="font-semibold">
@@ -420,7 +434,7 @@ function StartNow() {
         <p className="text-sm text-slate-500">
           Start a game that wasn&apos;t booked, right away.
         </p>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Stepper
             value={hours}
             min={0.5}

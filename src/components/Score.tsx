@@ -111,7 +111,7 @@ export function ScoreDialog({
                 : "The team with more points is the winner."}
           </p>
         )}
-        <div className="d-modal-action mt-0 justify-between">
+        <div className="d-modal-action mt-0 flex-wrap justify-between gap-2">
           {game.score ? (
             <button
               type="button"

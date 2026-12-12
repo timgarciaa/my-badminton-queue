@@ -63,12 +63,12 @@ export function CloudStatus({ onOpen }: { onOpen: () => void }) {
   return (
     <button
       onClick={onOpen}
-      className={`flex items-center gap-1 text-sm font-semibold ${ok ? "text-teal-600/80" : "text-amber-700"}`}
+      className={`flex max-w-full items-center gap-1 text-xs font-semibold sm:text-sm ${ok ? "text-teal-600/80" : "text-amber-700"}`}
       title="Club account"
     >
-      <CloudIcon />
-      <span className="max-w-40 truncate">{club.name}</span>
-      <span className="font-normal opacity-80">· {LABELS[status]}</span>
+      <CloudIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+      <span className="max-w-28 truncate sm:max-w-40">{club.name}</span>
+      <span className="shrink-0 font-normal opacity-80">· {LABELS[status]}</span>
     </button>
   );
 }
@@ -176,28 +176,30 @@ export function CloudBanner() {
   return (
     <div
       role="alert"
-      className="flex items-center gap-3 border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-amber-900"
+      className="flex flex-wrap items-center gap-2 border-b border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-900 lg:flex-nowrap lg:gap-3 lg:px-6 lg:text-base"
     >
       <CloudIcon className="h-5 w-5 shrink-0" />
-      <span className="flex-1">
+      <span className="min-w-0 flex-1">
         Another device also changed {clashLabel(clashes ?? [])} in{" "}
         <strong>{club.name}</strong>. Pick which to keep; this iPad keeps
         working meanwhile.
       </span>
-      <button
-        className="d-btn d-btn-sm d-btn-warning"
-        disabled={busy}
-        onClick={() => resolve("device")}
-      >
-        Keep this iPad&apos;s
-      </button>
-      <button
-        className="d-btn d-btn-sm"
-        disabled={busy}
-        onClick={() => resolve("club")}
-      >
-        Use the other device&apos;s
-      </button>
+      <div className="flex w-full gap-2 sm:w-auto">
+        <button
+          className="d-btn d-btn-sm d-btn-warning flex-1 sm:flex-initial"
+          disabled={busy}
+          onClick={() => resolve("device")}
+        >
+          Keep this iPad&apos;s
+        </button>
+        <button
+          className="d-btn d-btn-sm flex-1 sm:flex-initial"
+          disabled={busy}
+          onClick={() => resolve("club")}
+        >
+          Use the other device&apos;s
+        </button>
+      </div>
     </div>
   );
 }
@@ -549,7 +551,7 @@ export function ChooseDataDialog({
             data first.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button
             className="rounded-2xl border-2 border-slate-200 p-4 text-left hover:border-teal-500"
             onClick={() => {
@@ -581,7 +583,7 @@ export function ChooseDataDialog({
             </span>
           </button>
         </div>
-        <div className="d-modal-action mt-0 justify-between">
+        <div className="d-modal-action mt-0 flex-wrap justify-between gap-2">
           <button className="d-btn d-btn-ghost" onClick={() => exportBackup()}>
             Download backup
           </button>

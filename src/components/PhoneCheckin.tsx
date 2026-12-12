@@ -159,13 +159,13 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
             the PIN at the venue, so a forwarded link alone can&apos;t check
             anyone in.
           </p>
-          <div className="mt-5 flex items-center gap-4">
+          <div className="mt-5 flex flex-wrap items-center gap-3 sm:gap-4">
             <PinInput value={pin} onChange={setPin} />
             <span className="text-sm text-slate-500">
               PIN for this session. Change it if you like.
             </span>
           </div>
-          <div className="d-modal-action">
+          <div className="d-modal-action flex-wrap gap-2">
             <button
               className="d-btn d-btn-ghost h-11"
               onClick={() => dialog.current?.close()}
@@ -182,9 +182,9 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
           </div>
         </div>
       ) : (
-        <div className="d-modal-box max-w-3xl">
-          <div className="flex items-center gap-6">
-            <div className="aspect-square w-72 shrink-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+        <div className="d-modal-box max-h-[calc(100%-2rem)] max-w-3xl overflow-y-auto">
+          <div className="flex flex-col items-center gap-4 md:flex-row md:items-center md:gap-6">
+            <div className="aspect-square w-52 max-w-full shrink-0 rounded-2xl bg-white p-3 ring-1 ring-slate-200 sm:w-64 md:w-72">
               {qr ? (
                 <img
                   src={qr}
@@ -195,7 +195,7 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
                 <div className="h-full w-full animate-pulse rounded-xl bg-slate-100" />
               )}
             </div>
-            <div className="min-w-0 flex-1">
+            <div className="w-full min-w-0 flex-1">
               <h3 className="text-2xl font-black text-teal-800">
                 Scan to check in
               </h3>
@@ -207,7 +207,7 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
                   PIN
                 </div>
                 {editing ? (
-                  <div className="mt-1 flex items-center gap-2">
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
                     <PinInput value={pin} onChange={setPin} />
                     <button
                       className="d-btn d-btn-primary h-11"
@@ -225,7 +225,7 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-5xl font-black tracking-[0.2em] text-teal-900">
+                    <span className="font-mono text-4xl font-black tracking-[0.2em] text-teal-900 sm:text-5xl">
                       {remote.pin}
                     </span>
                     <button
@@ -258,7 +258,7 @@ function PhoneCheckinDialog({ onClose }: { onClose: () => void }) {
               </p>
             </div>
           </div>
-          <div className="d-modal-action justify-between">
+          <div className="d-modal-action flex-wrap justify-between gap-2">
             <button
               className="d-btn d-btn-ghost h-11 text-rose-700"
               onClick={() => {
@@ -327,9 +327,9 @@ export function PhoneNewcomers() {
             <span className="text-sm text-slate-500 tabular-nums">
               arrived {time(c.at)}
             </span>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
               <select
-                className="d-select d-select-sm w-48"
+                className="d-select d-select-sm w-full sm:w-48"
                 value=""
                 aria-label={`${c.name} is an existing player`}
                 onChange={(e) => {

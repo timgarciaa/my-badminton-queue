@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { heldIds } from "../lib/plan";
 import { useStore } from "../store/useStore";
-import { MAX_SKILL, type Player, type SetGameKind } from "../types";
+import { MAX_SKILL, MIN_SKILL, type Player, type SetGameKind } from "../types";
 
 const KINDS: [SetGameKind, string][] = [
   ["rankUp", "Rank up · best of 3"],
@@ -68,13 +68,15 @@ export function SetGameDialog({
             next once all four are free.
           </p>
         </div>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-3">
           <div className="flex gap-2 rounded-xl border-l-4 border-teal-500 bg-teal-50 px-3 py-2">
             {slot(0)}
             <span className="text-slate-400">&amp;</span>
             {slot(1)}
           </div>
-          <span className="text-xs font-bold text-slate-400">VS</span>
+          <span className="text-center text-xs font-bold text-slate-400">
+            VS
+          </span>
           <div className="flex gap-2 rounded-xl border-l-4 border-amber-400 bg-amber-50 px-3 py-2">
             {slot(2)}
             <span className="text-slate-400">&amp;</span>
@@ -83,7 +85,7 @@ export function SetGameDialog({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div
-            className="d-join"
+            className="d-join d-join-vertical w-full sm:d-join-horizontal sm:w-auto"
             role="radiogroup"
             aria-label="Kind of set game"
           >
@@ -107,7 +109,7 @@ export function SetGameDialog({
                 : "One game for fun; it isn't ranked."}
           </p>
         </div>
-        <div className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2 overflow-y-auto">
+        <div className="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2 overflow-y-auto p-0.5 pb-1 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
           {choices.map((p) => {
             const i = picked.indexOf(p.id);
             const tone =
@@ -120,7 +122,7 @@ export function SetGameDialog({
               <button
                 key={p.id}
                 onClick={() => toggle(p.id)}
-                className={`d-btn h-auto min-h-14 justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left font-semibold ${tone}`}
+                className={`d-btn h-auto min-h-14 justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left font-semibold active:translate-none ${tone}`}
               >
                 <span className="leading-tight">{p.name}</span>
                 <PlayerTags player={p} />
@@ -151,16 +153,22 @@ export function SetGameDialog({
 }
 
 /**
- * Who can move up in a ranked set game: a player whose two opponents are
- * both at least a rank above them, by winning 2 of 3.
+ * Who can move up or drop in a rank-up best-of-3 set game: a player whose two
+ * opponents are both at least a rank above them ranks up by winning 2 of 3; if
+ * all four players share the same rank (2–7), the losing team drops 1 rank.
  */
 function movingUpHint(picked: string[], players: Map<string, Player>) {
   const rule =
-    "Plays a best of 3 with these teams. Winning 2 ranks up anyone whose two opponents are both a rank above them.";
+    "Plays a best of 3 with these teams. Winning 2 ranks up anyone whose two opponents are both a rank above them; if all four are the same rank, the losing team drops a rank.";
   if (picked.length !== 4) return rule;
   const p = picked.map((id) => players.get(id));
   if (p.some((x) => !x)) return rule;
   const [a1, a2, b1, b2] = p as Player[];
+  if (a1.skill === a2.skill && a1.skill === b1.skill && a1.skill === b2.skill) {
+    if (a1.skill <= MIN_SKILL)
+      return "Best of 3. All four are rank 1, so no one can move up or drop.";
+    return `Best of 3. All four are rank ${a1.skill}: the losing team drops to rank ${a1.skill - 1}.`;
+  }
   const can = (me: Player, them: Player[]) =>
     me.skill < MAX_SKILL && them.every((o) => o.skill >= me.skill + 1);
   const up = [
@@ -168,7 +176,7 @@ function movingUpHint(picked: string[], players: Map<string, Player>) {
     ...[b1, b2].filter((x) => can(x, [a1, a2])),
   ];
   if (!up.length)
-    return "Best of 3. No one here can rank up: they'd need both opponents a rank above them.";
+    return "Best of 3. No one here can rank up: they'd need both opponents a rank above them (or all four the same rank).";
   return `Best of 3. Winning 2 ranks up ${up
     .map((x) => `${x.name} (to rank ${x.skill + 1})`)
     .join(", ")}.`;

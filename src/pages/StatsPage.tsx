@@ -89,7 +89,7 @@ export function StatsPage() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 px-5 pt-5 pb-4">
+      <div className="flex flex-wrap items-center gap-2.5 px-3.5 pt-3.5 pb-3 sm:gap-3 sm:px-5 sm:pt-5 sm:pb-4">
         <h2 className="text-xl font-bold">Stats</h2>
         <div role="tablist" className="d-tabs d-tabs-box">
           {(["overview", "players", "graph"] as const).map((v) => (
@@ -97,7 +97,7 @@ export function StatsPage() {
               key={v}
               role="tab"
               aria-selected={view === v}
-              className={`d-tab h-10 px-5 font-semibold ${view === v ? "d-tab-active" : ""}`}
+              className={`d-tab h-10 px-3 font-semibold sm:px-5 ${view === v ? "d-tab-active" : ""}`}
               onClick={() => setView(v)}
             >
               {v === "overview"
@@ -109,7 +109,7 @@ export function StatsPage() {
           ))}
         </div>
         <SessionSelect
-          className="ml-auto w-72"
+          className="w-full sm:ml-auto sm:w-72"
           scope={scope}
           onChange={setScope}
           session={session}
@@ -129,7 +129,7 @@ export function StatsPage() {
       />
 
       {games.length === 0 ? (
-        <div className="space-y-5 px-5 pb-5">
+        <div className="space-y-4 px-3.5 pb-5 sm:space-y-5 sm:px-5">
           {view === "overview" && <Overview sessions={sessions} />}
           <EmptyState>
             {scope === "3m"
@@ -142,20 +142,22 @@ export function StatsPage() {
           </EmptyState>
         </div>
       ) : view === "players" ? (
-        <PlayerStats
-          sessions={sessions}
-          allSessions={all}
-          scope={label}
-          showDate={span}
-          chosen={chosen}
-          onChoose={setChosen}
-        />
+        <div className="min-h-0 flex-1 overflow-y-auto lg:flex lg:flex-col lg:overflow-hidden">
+          <PlayerStats
+            sessions={sessions}
+            allSessions={all}
+            scope={label}
+            showDate={span}
+            chosen={chosen}
+            onChoose={setChosen}
+          />
+        </div>
       ) : view === "graph" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-5 sm:px-5">
           <GraphView sessions={sessions} name={name} />
         </div>
       ) : (
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 pb-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3.5 pb-5 sm:space-y-5 sm:px-5">
           <Overview sessions={sessions} />
           <ScopeLabel.Provider value={label}>
             <Dashboard
@@ -205,12 +207,14 @@ function Overview({ sessions }: { sessions: Session[] }) {
     ["Shuttles", sessions.reduce((n, s) => n + shuttlesUsed(s), 0)],
   ];
   return (
-    <div className="d-stats d-stats-horizontal w-full overflow-hidden bg-base-100 shadow-sm ring-1 ring-slate-200">
+    <div className="grid w-full grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-2xl bg-base-100 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
       {stats.map(([title, value, desc]) => (
-        <div key={title} className="d-stat py-3">
-          <div className="d-stat-title">{title}</div>
-          <div className="d-stat-value text-2xl tabular-nums">{value}</div>
-          {desc && <div className="d-stat-desc">{desc}</div>}
+        <div key={title} className="px-4 py-3">
+          <div className="text-xs font-medium text-slate-500">{title}</div>
+          <div className="text-xl font-black tabular-nums sm:text-2xl">
+            {value}
+          </div>
+          {desc && <div className="text-xs text-slate-500">{desc}</div>}
         </div>
       ))}
     </div>
@@ -244,19 +248,19 @@ function Dashboard({
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-5">
         {podium.map((a) => (
           <AwardCard key={a.key} award={a} />
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-5 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-5 xl:grid-cols-4">
         {awards.map((a) => (
           <AwardCard key={a.key} award={a} />
         ))}
       </div>
 
-      <div className="grid grid-cols-2 items-start gap-5">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
           <Standings
             games={games}
@@ -378,12 +382,12 @@ function Award({
       />
       {won && (
         <button
-          className="d-btn d-btn-circle absolute top-3 right-3 h-12 w-12 border-0 bg-white/90 text-slate-800 shadow-md"
+          className="d-btn d-btn-circle absolute top-2 right-2 h-9 w-9 border-0 bg-white/90 text-slate-800 shadow-md sm:top-3 sm:right-3 sm:h-12 sm:w-12"
           aria-label={`Share ${title}`}
           title={`Share ${title}`}
           onClick={share}
         >
-          <ShareIcon className="h-5 w-5" />
+          <ShareIcon className="h-4 w-4 sm:h-5 sm:w-5" />
         </button>
       )}
     </div>
@@ -455,51 +459,53 @@ function CheckinStandings({
           Needs at least two players checked in.
         </p>
       ) : (
-        <table className="d-table d-table-sm w-full table-fixed tabular-nums">
-          <thead>
-            <tr>
-              <th className="w-16">#</th>
-              <th>Player</th>
-              {single ? (
-                <th className="w-24 text-center">Checked in</th>
-              ) : (
-                <>
-                  <th className="w-20 text-center">Sessions</th>
-                  <th className="w-16 text-center">Firsts</th>
-                </>
-              )}
-              <th className="w-24 text-right">
-                {single ? "After first" : "Avg after"}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.id}>
-                <PlaceCell places={place} i={i} />
-                <td
-                  className="truncate text-base font-semibold"
-                  title={name(r.id)}
-                >
-                  {name(r.id)}
-                </td>
+        <div className="overflow-x-auto">
+          <table className="d-table d-table-sm w-full table-fixed tabular-nums">
+            <thead>
+              <tr>
+                <th className="w-14 sm:w-16">#</th>
+                <th>Player</th>
                 {single ? (
-                  <td className="text-center font-semibold text-indigo-700">
-                    {clock(r.at!)}
-                  </td>
+                  <th className="w-20 text-center sm:w-24">Checked in</th>
                 ) : (
                   <>
-                    <td className="text-center">{r.sessions}</td>
-                    <td className="text-center font-bold text-amber-700">
-                      {r.firsts}
-                    </td>
+                    <th className="w-16 text-center sm:w-20">Sessions</th>
+                    <th className="w-14 text-center sm:w-16">Firsts</th>
                   </>
                 )}
-                <td className="text-right font-semibold">{after(r.after)}</td>
+                <th className="w-20 text-right sm:w-24">
+                  {single ? "After first" : "Avg after"}
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.id}>
+                  <PlaceCell places={place} i={i} />
+                  <td
+                    className="truncate text-sm font-semibold sm:text-base"
+                    title={name(r.id)}
+                  >
+                    {name(r.id)}
+                  </td>
+                  {single ? (
+                    <td className="text-center font-semibold text-indigo-700">
+                      {clock(r.at!)}
+                    </td>
+                  ) : (
+                    <>
+                      <td className="text-center">{r.sessions}</td>
+                      <td className="text-center font-bold text-amber-700">
+                        {r.firsts}
+                      </td>
+                    </>
+                  )}
+                  <td className="text-right font-semibold">{after(r.after)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -527,39 +533,41 @@ function DuoTable({
           {duos.length} partnerships
         </span>
       </div>
-      <table className="d-table d-table-sm tabular-nums">
-        <thead>
-          <tr>
-            <th>Duo</th>
-            <th className="text-center">P</th>
-            <th className="text-center">W</th>
-            <th className="text-center">L</th>
-            <th className="text-right">Win %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((d) => (
-            <tr key={d.pair.join("|")}>
-              <td className="font-semibold">
-                {names(d.pair)}
-                {d.wins >= 2 && !d.losses && (
-                  <span className="d-badge d-badge-success d-badge-soft d-badge-xs ml-2 font-bold">
-                    Unbeaten
-                  </span>
-                )}
-              </td>
-              <td className="text-center">{d.played}</td>
-              <td className="text-center font-bold text-emerald-700">
-                {d.wins}
-              </td>
-              <td className="text-center font-bold text-rose-600">
-                {d.losses}
-              </td>
-              <td className="text-right font-semibold">{pct(d)}</td>
+      <div className="overflow-x-auto">
+        <table className="d-table d-table-sm tabular-nums">
+          <thead>
+            <tr>
+              <th>Duo</th>
+              <th className="text-center">P</th>
+              <th className="text-center">W</th>
+              <th className="text-center">L</th>
+              <th className="text-right">Win %</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((d) => (
+              <tr key={d.pair.join("|")}>
+                <td className="font-semibold">
+                  {names(d.pair)}
+                  {d.wins >= 2 && !d.losses && (
+                    <span className="d-badge d-badge-success d-badge-soft d-badge-xs ml-2 font-bold">
+                      Unbeaten
+                    </span>
+                  )}
+                </td>
+                <td className="text-center">{d.played}</td>
+                <td className="text-center font-bold text-emerald-700">
+                  {d.wins}
+                </td>
+                <td className="text-center font-bold text-rose-600">
+                  {d.losses}
+                </td>
+                <td className="text-right font-semibold">{pct(d)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -593,44 +601,46 @@ function StreakTable({
           Games with no result are skipped
         </span>
       </div>
-      <table className="d-table d-table-sm tabular-nums">
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th className="text-center">Record</th>
-            <th className="text-center">Best run</th>
-            <th className="text-center">Worst run</th>
-            <th className="text-right">Now</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="font-semibold">{name(r.id)}</td>
-              <td className="text-center">{record(r)}</td>
-              <td className="text-center font-bold text-emerald-700">
-                {r.run.wins ? `W${r.run.wins}` : "–"}
-              </td>
-              <td className="text-center font-bold text-rose-600">
-                {r.run.losses ? `L${r.run.losses}` : "–"}
-              </td>
-              <td className="text-right">
-                {r.run.current ? (
-                  <span
-                    className={`d-badge d-badge-sm d-badge-soft font-bold ${r.run.current > 0 ? "d-badge-success" : "d-badge-error"}`}
-                  >
-                    {r.run.current > 0
-                      ? `W${r.run.current}`
-                      : `L${-r.run.current}`}
-                  </span>
-                ) : (
-                  "–"
-                )}
-              </td>
+      <div className="overflow-x-auto">
+        <table className="d-table d-table-sm tabular-nums">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th className="text-center">Record</th>
+              <th className="text-center">Best run</th>
+              <th className="text-center">Worst run</th>
+              <th className="text-right">Now</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="font-semibold">{name(r.id)}</td>
+                <td className="text-center">{record(r)}</td>
+                <td className="text-center font-bold text-emerald-700">
+                  {r.run.wins ? `W${r.run.wins}` : "–"}
+                </td>
+                <td className="text-center font-bold text-rose-600">
+                  {r.run.losses ? `L${r.run.losses}` : "–"}
+                </td>
+                <td className="text-right">
+                  {r.run.current ? (
+                    <span
+                      className={`d-badge d-badge-sm d-badge-soft font-bold ${r.run.current > 0 ? "d-badge-success" : "d-badge-error"}`}
+                    >
+                      {r.run.current > 0
+                        ? `W${r.run.current}`
+                        : `L${-r.run.current}`}
+                    </span>
+                  ) : (
+                    "–"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

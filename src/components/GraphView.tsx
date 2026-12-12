@@ -104,17 +104,19 @@ export function GraphView({
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="d-stats d-stats-horizontal w-full overflow-hidden bg-base-100 shadow-sm ring-1 ring-slate-200">
+    <div className="space-y-4 sm:space-y-5">
+      <div className="grid w-full grid-cols-2 divide-x divide-y divide-slate-100 overflow-hidden rounded-2xl bg-base-100 shadow-sm ring-1 ring-slate-200 sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0">
         {kpis.map(([title, value, desc]) => (
-          <div key={title} className="d-stat py-3">
-            <div className="d-stat-title">{title}</div>
-            <div className="d-stat-value text-2xl tabular-nums">{value}</div>
-            {desc && <div className="d-stat-desc">{desc}</div>}
+          <div key={title} className="px-4 py-3">
+            <div className="text-xs font-medium text-slate-500">{title}</div>
+            <div className="text-xl font-black tabular-nums sm:text-2xl">
+              {value}
+            </div>
+            {desc && <div className="text-xs text-slate-500">{desc}</div>}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
         {one ? (
           <OneSession session={one} name={name} gapData={gapData} />
         ) : (
@@ -242,7 +244,7 @@ function Sessions({
         title="Players"
         subtitle="Checked in, each session"
         table={table(players, (v) => `${v}`)}
-        className="col-span-2"
+        className="lg:col-span-2"
       >
         <Columns
           data={players}

@@ -1,5 +1,7 @@
 export type Skill = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
+/** The lowest level; nobody drops below here. */
+export const MIN_SKILL: Skill = 1;
 /** The top level; nobody moves up from here. */
 export const MAX_SKILL: Skill = 7;
 
@@ -22,8 +24,8 @@ export interface Player {
   name: string;
   skill: Skill;
   /**
-   * When their skill level last changed (by hand or moving up). Only set
-   * games after this count toward moving up; missing: since they were added.
+   * When their skill level last changed (by hand, moving up or dropping). Only
+   * set games after this count toward rank changes; missing: since they were added.
    */
   skillSince?: number;
   /** Missing on players created before gender was added. */

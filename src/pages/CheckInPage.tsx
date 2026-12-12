@@ -136,10 +136,10 @@ export function CheckInPage({ onGoToPlayers }: { onGoToPlayers: () => void }) {
   const queuePos = justIn ? session.queue.indexOf(justIn.id) + 1 : 0;
 
   return (
-    <div className="space-y-5 p-5 pb-24">
-      <div className="flex items-center gap-4">
+    <div className="space-y-5 p-3.5 pb-24 sm:p-5 sm:pb-24">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 sm:gap-4">
         <input
-          className="field max-w-sm py-2.5 text-base"
+          className="field w-full py-2.5 text-base sm:max-w-sm sm:flex-1"
           placeholder="Find player"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -220,11 +220,14 @@ export function CheckInPage({ onGoToPlayers }: { onGoToPlayers: () => void }) {
       </section>
 
       <section>
-        <div className="mb-2 flex flex-wrap items-center gap-3">
+        <div className="mb-2 flex flex-wrap items-center gap-2.5 sm:gap-3">
           <h2 className="text-sm font-bold tracking-wide text-slate-500 uppercase">
             Checked in ({present.length})
           </h2>
-          <div role="tablist" className="d-tabs d-tabs-box d-tabs-sm">
+          <div
+            role="tablist"
+            className="d-tabs d-tabs-box d-tabs-sm max-w-full overflow-x-auto"
+          >
             {(
               [
                 ["all", "All", present.length],
@@ -236,14 +239,17 @@ export function CheckInPage({ onGoToPlayers }: { onGoToPlayers: () => void }) {
               <button
                 key={id}
                 role="tab"
-                className={`d-tab gap-1 font-semibold ${filter === id ? "d-tab-active" : ""}`}
+                className={`d-tab gap-1 whitespace-nowrap font-semibold ${filter === id ? "d-tab-active" : ""}`}
                 onClick={() => setFilter(id)}
               >
                 {label} <span className="opacity-60">{n}</span>
               </button>
             ))}
           </div>
-          <div role="tablist" className="d-tabs d-tabs-box d-tabs-sm ml-auto">
+          <div
+            role="tablist"
+            className="d-tabs d-tabs-box d-tabs-sm sm:ml-auto"
+          >
             {(
               [
                 ["first", "First in"],
@@ -395,10 +401,10 @@ export function CheckInPage({ onGoToPlayers }: { onGoToPlayers: () => void }) {
       )}
 
       {justIn && (
-        <div className="d-toast d-toast-center bottom-20 z-40">
+        <div className="d-toast d-toast-center bottom-20 z-40 w-[calc(100vw-2rem)] max-w-md">
           <div
             key={justIn.id}
-            className="d-alert d-alert-success gap-4 shadow-lg motion-safe:animate-toast-in"
+            className="d-alert d-alert-success gap-3 shadow-lg motion-safe:animate-toast-in"
           >
             <svg
               viewBox="0 0 24 24"
@@ -489,10 +495,10 @@ function CheckinTimeDialog({
             {clock(at)}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="time"
-            className="field w-44 tabular-nums"
+            className="field min-w-36 flex-1 tabular-nums sm:w-44 sm:flex-initial"
             aria-label="Arrived at"
             value={time}
             onChange={(e) => {

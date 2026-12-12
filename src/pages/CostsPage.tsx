@@ -22,6 +22,9 @@ export function CostsPage() {
   const players = usePlayerMap();
   const [filter, setFilter] = useState<PayFilter>("all");
   const [ending, setEnding] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"payments" | "setup">(
+    "payments",
+  );
 
   const c = costSummary(session);
   const dues = new Map(c.dues.map((d) => [d.playerId, d]));
@@ -45,18 +48,56 @@ export function CostsPage() {
   const live = session.courts.some(Boolean);
 
   return (
-    <div className="grid h-full grid-cols-[22rem_1fr] gap-5 p-5">
-      <div className="space-y-4 overflow-y-auto">
+    <div className="flex min-h-full flex-col gap-3.5 p-3.5 sm:p-5 lg:grid lg:h-full lg:grid-cols-[22rem_1fr] lg:gap-5">
+      {/* Mobile switcher between Payments checklist and Fees & Shuttles setup */}
+      <div
+        role="tablist"
+        aria-label="Costs view"
+        className="d-tabs d-tabs-box grid grid-cols-2 lg:hidden"
+      >
+        <button
+          role="tab"
+          aria-selected={mobilePane === "payments"}
+          className={`d-tab gap-1.5 font-semibold ${mobilePane === "payments" ? "d-tab-active" : ""}`}
+          onClick={() => setMobilePane("payments")}
+        >
+          Payments
+          <span className="d-badge d-badge-sm d-badge-ghost tabular-nums">
+            {paidCount}/{c.heads}
+          </span>
+        </button>
+        <button
+          role="tab"
+          aria-selected={mobilePane === "setup"}
+          className={`d-tab font-semibold ${mobilePane === "setup" ? "d-tab-active" : ""}`}
+          onClick={() => setMobilePane("setup")}
+        >
+          Fees &amp; Shuttles
+        </button>
+      </div>
+
+      <div
+        className={`space-y-4 lg:block lg:overflow-y-auto ${
+          mobilePane === "setup" ? "block" : "hidden"
+        }`}
+      >
         <PricingCard />
         <CourtFeeCard />
         <ShuttlesCard lines={c.shuttles} />
         <ShuttleCountCard />
       </div>
 
-      <div className="d-card d-card-border bg-base-100 shadow-sm flex flex-col overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-3">
+      <div
+        className={`d-card d-card-border flex-col overflow-hidden bg-base-100 shadow-sm lg:flex ${
+          mobilePane === "payments" ? "flex flex-1" : "hidden"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3.5 py-3 sm:gap-3 sm:px-5">
           <h2 className="text-lg font-bold">Payments</h2>
-          <div role="tablist" className="d-tabs d-tabs-box d-tabs-sm ml-2">
+          <div
+            role="tablist"
+            className="d-tabs d-tabs-box d-tabs-sm order-last grid w-full grid-cols-3 sm:order-none sm:ml-2 sm:inline-grid sm:w-auto sm:grid-cols-none"
+          >
             {(
               [
                 ["all", "All", c.heads],
@@ -67,7 +108,7 @@ export function CostsPage() {
               <button
                 key={id}
                 role="tab"
-                className={`d-tab gap-1.5 font-semibold ${filter === id ? "d-tab-active" : ""}`}
+                className={`d-tab gap-1 font-semibold sm:gap-1.5 ${filter === id ? "d-tab-active" : ""}`}
                 onClick={() => setFilter(id)}
               >
                 {label} <span className="opacity-60">{n}</span>
@@ -75,7 +116,7 @@ export function CostsPage() {
             ))}
           </div>
           <button
-            className="d-btn d-btn-error d-btn-soft ml-auto"
+            className="d-btn d-btn-error d-btn-soft d-btn-sm ml-auto sm:h-10 sm:px-4"
             disabled={session.attendees.length === 0}
             onClick={() => setEnding(true)}
           >
@@ -96,10 +137,10 @@ export function CostsPage() {
           />
         )}
 
-        <div className="d-stats rounded-none border-b border-slate-100">
-          <div className="d-stat py-3">
-            <div className="d-stat-title">Collected</div>
-            <div className="d-stat-value text-2xl text-emerald-700 tabular-nums">
+        <div className="d-stats grid grid-cols-3 rounded-none border-b border-slate-100">
+          <div className="d-stat px-2.5 py-2.5 sm:px-6 sm:py-3">
+            <div className="d-stat-title text-xs sm:text-sm">Collected</div>
+            <div className="d-stat-value text-lg text-emerald-700 tabular-nums sm:text-2xl">
               {money(c.collected)}
             </div>
             <div className="d-stat-desc">
@@ -110,23 +151,25 @@ export function CostsPage() {
               />
             </div>
           </div>
-          <div className="d-stat py-3">
-            <div className="d-stat-title">Still to collect</div>
-            <div className="d-stat-value text-2xl tabular-nums">
+          <div className="d-stat px-2.5 py-2.5 sm:px-6 sm:py-3">
+            <div className="d-stat-title truncate text-xs sm:text-sm">
+              Still to collect
+            </div>
+            <div className="d-stat-value text-lg tabular-nums sm:text-2xl">
               {money(Math.max(0, c.expected - c.collected))}
             </div>
-            <div className="d-stat-desc">of {money(c.expected)}</div>
+            <div className="d-stat-desc truncate">of {money(c.expected)}</div>
           </div>
-          <div className="d-stat py-3">
-            <div className="d-stat-title">Paid</div>
-            <div className="d-stat-value text-2xl tabular-nums">
+          <div className="d-stat px-2.5 py-2.5 sm:px-6 sm:py-3">
+            <div className="d-stat-title text-xs sm:text-sm">Paid</div>
+            <div className="d-stat-value text-lg tabular-nums sm:text-2xl">
               {paidCount}
-              <span className="text-base font-semibold text-slate-400">
+              <span className="text-sm font-semibold text-slate-400 sm:text-base">
                 {" "}
                 / {c.heads}
               </span>
             </div>
-            <div className="d-stat-desc">
+            <div className="d-stat-desc truncate">
               {c.heads - paidCount
                 ? `${c.heads - paidCount} to go`
                 : c.heads
@@ -149,7 +192,7 @@ export function CostsPage() {
             </EmptyState>
           </div>
         ) : (
-          <ul className="grid flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto p-4">
+          <ul className="grid flex-1 auto-rows-min grid-cols-1 gap-2 overflow-y-auto p-3.5 sm:grid-cols-2 sm:p-4">
             {attendees.map((a) => {
               const d = dues.get(a.playerId)!;
               const done = settled(a.playerId);
@@ -547,7 +590,7 @@ function ShuttlesCard({ lines }: { lines: ShuttleLine[] }) {
                   </button>
                 ))}
             </div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="relative w-32">
                 <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400">
                   ₱
@@ -603,7 +646,7 @@ function ShuttleCountCard() {
   return (
     <div className="d-card d-card-border bg-base-100 shadow-sm space-y-3 p-5">
       <h2 className="text-lg font-bold">Shuttle count</h2>
-      <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2.5rem] items-center gap-x-2 gap-y-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.75rem_2.25rem] items-center gap-x-2 gap-y-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2.5rem]">
         <span />
         <span className="flex items-center gap-1 text-sm font-medium text-slate-500">
           At start

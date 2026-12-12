@@ -66,8 +66,8 @@ export function LoginPage() {
   }, []);
 
   return (
-    <div className="flex h-full items-center justify-center overflow-y-auto bg-linear-to-br from-teal-700 via-teal-600 to-emerald-500 p-6 pt-[calc(env(safe-area-inset-top)+1.5rem)]">
-      <div className="w-full max-w-md">
+    <div className="flex h-full justify-center overflow-y-auto bg-linear-to-br from-teal-700 via-teal-600 to-emerald-500 p-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:p-6 sm:pt-[calc(env(safe-area-inset-top)+1.5rem)]">
+      <div className="my-auto w-full max-w-md">
         <div className="mb-5 text-center text-white">
           <h1 className="text-3xl font-black tracking-tight">
             My Badminton Queue

@@ -37,25 +37,28 @@ function Tip({
   y,
   value,
   tip,
-  flip,
+  align = "center",
 }: {
   x: number;
   y: number;
   value: string;
   tip?: string;
-  flip?: boolean;
+  align?: "left" | "center" | "right";
 }) {
+  const tx = align === "right" ? "-100%" : align === "left" ? "0%" : "-50%";
   return (
     <div
-      className="pointer-events-none absolute z-10 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs whitespace-nowrap text-white shadow-lg"
+      className="pointer-events-none absolute z-10 max-w-[calc(100%-1rem)] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
       style={{
         left: x,
         top: y,
-        transform: `translate(${flip ? "-100%" : "-50%"}, calc(-100% - 8px))`,
+        transform: `translate(${tx}, calc(-100% - 8px))`,
       }}
     >
-      <div className="text-sm font-bold tabular-nums">{value}</div>
-      {tip && <div className="text-slate-300">{tip}</div>}
+      <div className="text-sm font-bold whitespace-nowrap tabular-nums">
+        {value}
+      </div>
+      {tip && <div className="truncate text-slate-300">{tip}</div>}
     </div>
   );
 }
@@ -221,7 +224,13 @@ export function Columns({
           y={y(Math.max(0, shown.value))}
           value={format(shown.value)}
           tip={shown.tip ?? shown.label}
-          flip={left + band * i + band / 2 > width - 80}
+          align={
+            left + band * i + band / 2 > width - 90
+              ? "right"
+              : left + band * i + band / 2 < 90
+                ? "left"
+                : "center"
+          }
         />
       )}
     </div>
@@ -244,8 +253,10 @@ export function Bars({
     .map((d) => d.value)
     .filter((v): v is number => v !== null);
   const ticks = niceTicks(Math.min(...values, 0), Math.max(...values, 0));
+  const narrow = width > 0 && width < 380;
   const row = 26;
-  const left = 104;
+  const left = narrow ? 84 : 104;
+  const maxLabel = narrow ? 11 : 14;
   const right = 56;
   const top = 18;
   const height = top + data.length * row + 4;
@@ -336,7 +347,9 @@ export function Bars({
                   fontSize={12}
                   fill="#0f172a"
                 >
-                  {d.label.length > 14 ? `${d.label.slice(0, 13)}…` : d.label}
+                  {d.label.length > maxLabel
+                    ? `${d.label.slice(0, maxLabel - 1)}…`
+                    : d.label}
                 </text>
                 {d.value !== null && (
                   <>
@@ -367,7 +380,7 @@ export function Bars({
           y={top + data.findIndex((d) => d.key === active) * row}
           value={data.find((d) => d.key === active)!.label}
           tip={data.find((d) => d.key === active)!.tip}
-          flip
+          align="right"
         />
       )}
     </div>
@@ -516,7 +529,13 @@ export function Ranges({
           y={y(shown.max)}
           value={`${format(shown.min)}–${format(shown.max)}`}
           tip={shown.tip}
-          flip={left + band * i + band / 2 > width - 80}
+          align={
+            left + band * i + band / 2 > width - 90
+              ? "right"
+              : left + band * i + band / 2 < 90
+                ? "left"
+                : "center"
+          }
         />
       )}
     </div>
