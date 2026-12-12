@@ -30,19 +30,19 @@ describe("ratings", () => {
     expect(r.get("d")).toMatchObject({ mmr: 2000, xp: 45, ranked: 0 });
   });
 
-  it("starts at 2000, +25 a win, -20 a loss, XP for every game", () => {
+  it("starts at 2000, +50 a win, +20 a loss, XP for every game", () => {
     const r = ratingsOf([
       game(["a", "b"], ["c", "d"], "A"),
       game(["a", "c"], ["b", "d"], "B"),
       game(["a", "d"], ["b", "c"]),
     ]);
     expect(r.get("a")).toMatchObject({
-      mmr: 2005,
+      mmr: 2070,
       xp: 30 + 15 + 20,
-      last: -20,
+      last: 20,
     });
-    expect(r.get("b")).toMatchObject({ mmr: 2050, xp: 80, last: 25 });
-    expect(r.get("d")).toMatchObject({ mmr: 2005, xp: 65, last: 25 });
+    expect(r.get("b")).toMatchObject({ mmr: 2100, xp: 80, last: 50 });
+    expect(r.get("d")).toMatchObject({ mmr: 2070, xp: 65, last: 50 });
   });
 
   it("skips unfinished games", () => {
@@ -56,7 +56,7 @@ describe("ratings", () => {
     const g3 = game(["a", "b"], ["c", "d"], "A");
     const day = (g: Game) => (g === g1 ? "2026-12-01" : "2026-12-08");
     expect(ratingsOf([g1, g2, g3], day).get("a")).toMatchObject({
-      lastDay: 5,
+      lastDay: 70,
       day: "2026-12-08",
     });
   });

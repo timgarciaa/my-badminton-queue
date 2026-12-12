@@ -9,8 +9,8 @@ export const isRanked = (g: Game) => !!g.set && !g.practice;
 
 /** Everyone starts here. */
 export const START_MMR = 2000;
-export const WIN_MMR = 25;
-export const LOSS_MMR = -20;
+export const WIN_MMR = 50;
+export const LOSS_MMR = 20;
 
 /** Experience for each finished game: more for a win, but every game counts. */
 export const WIN_XP = 30;

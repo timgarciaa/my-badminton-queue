@@ -51,6 +51,7 @@ const pct = (r: PlayerRecord) => {
 };
 const record = (r: PlayerRecord) => `${r.wins}–${r.losses}`;
 const games = (n: number) => `${n} ${n === 1 ? "game" : "games"}`;
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 /**
  * One player at a time: pick them from the list (ranked as in the standings)
@@ -580,7 +581,7 @@ function GameList({
                   className={`w-9 shrink-0 text-right text-sm font-bold tabular-nums @lg:w-12 ${result === "W" ? "text-emerald-700" : "text-slate-500"}`}
                   title="MMR"
                 >
-                  {result === "W" ? `+${WIN_MMR}` : LOSS_MMR}
+                  {signed(result === "W" ? WIN_MMR : LOSS_MMR)}
                 </span>
               )}
               {ranked && counted?.has(g.id) && (
@@ -658,7 +659,7 @@ function RatingBar({ rating }: { rating: Rating }) {
       {/* Phones: its own row under the level, on one line. */}
       <div
         className="flex w-full items-baseline gap-2 border-t border-white/15 pt-2 sm:block sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0 sm:text-right"
-        title={`MMR from ranked set games: ${START_MMR} to start, +${WIN_MMR} a win, ${LOSS_MMR} a loss`}
+        title={`MMR from ranked set games: ${START_MMR} to start, ${signed(WIN_MMR)} a win, ${signed(LOSS_MMR)} a loss`}
       >
         <div className="text-xs font-bold tracking-wide text-teal-100 uppercase">
           MMR
@@ -670,7 +671,7 @@ function RatingBar({ rating }: { rating: Rating }) {
           {rating.ranked === 0
             ? "No ranked games yet"
             : rating.day && rating.lastDay !== 0
-              ? `${rating.lastDay > 0 ? "+" : ""}${rating.lastDay} on ${new Date(
+              ? `${signed(rating.lastDay)} on ${new Date(
                   rating.day + "T00:00",
                 ).toLocaleDateString(undefined, {
                   day: "numeric",
